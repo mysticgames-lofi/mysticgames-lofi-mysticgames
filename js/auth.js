@@ -23,6 +23,8 @@
   var user = null;
   var profile = null;
   var period = 'week';
+  // The full leaderboard page can switch games (?game=moon opens Road to 100B).
+  var boardGame = /[?&]game=moon\b/.test(location.search) ? 'moon' : GAME;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -219,23 +221,29 @@
     document.querySelectorAll('[data-period]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.dataset.period === period));
     });
+    document.querySelectorAll('[data-game]').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.game === boardGame));
+    });
     if (!sb) return boardMessage('rank.offline');
     list.innerHTML = '<li class="board-loading">' + esc(t('rank.loading')) + '</li>';
-    var asked = period;
-    sb.rpc('get_leaderboard', { p_game: GAME, p_period: period, p_limit: 20 })
+    var asked = period + boardGame;
+    sb.rpc('get_leaderboard', { p_game: boardGame, p_period: period, p_limit: 20 })
       .then(function (res) {
-        if (asked !== period) return;
+        if (asked !== period + boardGame) return;
         if (res.error) return boardMessage('rank.offline');
         var rows = res.data || [];
         if (!rows.length) return boardMessage('rank.empty');
         var me = profile && profile.username;
         list.innerHTML = rows.map(function (r) { return rowHtml(r, me); }).join('');
       })
-      .catch(function () { if (asked === period) boardMessage('rank.offline'); });
+      .catch(function () { if (asked === period + boardGame) boardMessage('rank.offline'); });
   }
 
   document.querySelectorAll('[data-period]').forEach(function (b) {
     b.addEventListener('click', function () { period = b.dataset.period; loadBoard(); });
+  });
+  document.querySelectorAll('[data-game]').forEach(function (b) {
+    b.addEventListener('click', function () { boardGame = b.dataset.game; loadBoard(); });
   });
 
   /* ---------- Score submission for games ---------- */

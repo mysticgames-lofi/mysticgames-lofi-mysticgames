@@ -46,7 +46,10 @@
       <div class="rank-wrap">
       <div class="board">
         <div class="board-bar">
-          <span class="board-game"><img src="/assets/lofi/head.webp" alt="" width="200" height="200">SUI Surfers</span>
+          <div class="tabs game-tabs" role="tablist" aria-label="Game">
+            <button type="button" role="tab" data-game="surf" aria-selected="true">🏄 SUI Surfers</button>
+            <button type="button" role="tab" data-game="moon" aria-selected="false">🚀 Road to 100B</button>
+          </div>
           <div class="tabs" role="tablist" aria-label="Period">
             <button type="button" role="tab" data-period="day" aria-selected="false" data-i18n="rank.day">Today</button>
             <button type="button" role="tab" data-period="week" aria-selected="true" data-i18n="rank.week">This week</button>

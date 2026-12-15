@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Road to 100B · Mystic Games</title>
+  <meta name="description" content="Road to 100B: Lofi the Yeti runs from Sui City to the Himalaya, stomps the FUD, escapes the bear market and rides a rocket to the moon.">
+  <meta name="theme-color" content="#1b2a5c">
+  <meta property="og:title" content="Road to 100B · Mystic Games">
+  <meta property="og:description" content="Run, jump and stomp the FUD with Lofi the Yeti, then ride a rocket to the moon. Free in your browser.">
+  <meta property="og:url" content="https://mysticgames.tech/games/moon/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/games/moon.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Road to 100B">
+  <link rel="manifest" href="/games/moon/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/games/moon/moon.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="moon" data-bare class="moon-page">
+  <script src="/js/layout.js"></script>
+
+  <main class="stage" id="stage">
+    <canvas id="game" aria-label="Road to 100B game"></canvas>
+
+    <!-- HUD -->
+    <div class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-wallet"><img src="assets/coin.webp" alt="" width="128" height="128"><span id="hud-wallet">$0</span></div>
+        <div class="hud-sub"><span id="hud-coins">0/0</span> · <span id="hud-hearts"></span></div>
+      </div>
+      <div class="hud-center">
+        <div class="hud-level" id="hud-level">Level 1</div>
+        <div class="hud-time" id="hud-time">0:00</div>
+      </div>
+      <div class="boss-bar" id="boss-bar" hidden><span>🐻 BIG BEAR</span><div class="boss-track"><i id="boss-fill"></i></div></div>
+    </div>
+
+    <div class="corner">
+      <button type="button" class="hud-btn" id="btn-pause" aria-label="Pause">⏸</button>
+      <button type="button" class="hud-btn" id="btn-sound" aria-label="Sound">🔊</button>
+    </div>
+
+    <!-- Touch controls: see-through buttons -->
+    <div class="pad" id="pad" hidden aria-hidden="true">
+      <div class="pad-left">
+        <div class="pad-btn" data-key="left">◀</div>
+        <div class="pad-btn" data-key="right">▶</div>
+      </div>
+      <div class="pad-right">
+        <div class="pad-btn small" data-key="throw">❄️</div>
+        <div class="pad-btn" data-key="jump">⬆</div>
+      </div>
+    </div>
+
+    <div class="banner" id="banner" aria-live="polite"></div>
+
+    <!-- Menu: pick a level -->
+    <section class="screen screen-menu" id="screen-menu">
+      <div class="menu-top">
+        <a class="pill" href="/games/">← <span data-i18n="surf.back">Arcade</span></a>
+        <div class="lang lang-mini" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+      </div>
+      <div class="menu-card">
+        <h1 class="logo">Road to <span>100B</span></h1>
+        <p class="tagline" data-i18n="moon.tagline">Stomp the FUD, escape the bear market and ride a rocket to the moon.</p>
+        <div class="levels" id="levels"></div>
+        <p class="menu-total"><span data-i18n="moon.wallet">Wallet</span> <b id="menu-total">$0</b></p>
+        <p class="keys" data-i18n="moon.keys">Computer: ← → or A D to run · ↑ W or Space to jump · F or J to throw a snowball</p>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section class="screen screen-dim" id="screen-pause" hidden>
+      <div class="panel">
+        <h2 data-i18n="surf.paused">Paused</h2>
+        <button type="button" class="big-btn" id="btn-resume"><span data-i18n="surf.resume">Resume</span></button>
+        <button type="button" class="ghost-btn" id="btn-restart" data-i18n="moon.restart">Restart level</button>
+        <button type="button" class="ghost-btn" id="btn-quit" data-i18n="moon.levels">Levels</button>
+      </div>
+    </section>
+
+    <!-- Level cleared / failed / ending -->
+    <section class="screen screen-dim" id="screen-result" hidden>
+      <div class="panel">
+        <h2 id="result-title">Level clear!</h2>
+        <p class="result-big" id="result-big">$0</p>
+        <dl class="stats" id="result-stats"></dl>
+        <p class="result-note" id="result-note"></p>
+        <p class="save-note" id="result-save"></p>
+        <button type="button" class="ghost-btn" id="btn-save" hidden data-i18n="surf.saveBtn">Log in &amp; save score</button>
+        <button type="button" class="big-btn" id="btn-next"><span id="btn-next-label">Next</span></button>
+        <div class="result-links">
+          <a href="/leaderboard/?game=moon" data-i18n="surf.board">Leaderboard</a>
+          <button type="button" class="link-btn" id="btn-levels" data-i18n="moon.levels">Levels</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Turn the phone -->
+    <section class="screen screen-rotate" id="screen-rotate" hidden>
+      <div class="rotate-icon">📱</div>
+      <p data-i18n="moon.rotate">Turn your phone sideways to play</p>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script type="module" src="/games/moon/game.js"></script>
+</body>
+</html>

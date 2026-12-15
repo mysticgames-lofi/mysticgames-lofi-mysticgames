@@ -1,0 +1,13 @@
+{
+  "name": "Road to 100B · Mystic Games",
+  "short_name": "Road to 100B",
+  "start_url": "/games/moon/",
+  "scope": "/games/moon/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b2a5c",
+  "theme_color": "#1b2a5c",
+  "icons": [
+    { "src": "/assets/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}
