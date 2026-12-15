@@ -320,6 +320,83 @@ function noise(dur, vol, freq) {
   f.type = 'lowpass'; f.frequency.value = freq || 900;
   s.buffer = buf; g.gain.value = vol || 0.3; s.connect(f); f.connect(g); g.connect(master); s.start();
 }
+/* Background music, generated: calm while exploring, dramatic for the Big Bear. */
+let musicBus = null, musicName = null, musicGain = null, musicStep = 0, musicT = 0;
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const TRACKS = {
+  calm: { bpm: 90, chords: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]] },
+  moon: { bpm: 68, chords: [[53, 57, 60, 64], [55, 59, 62, 66], [52, 55, 59, 62], [57, 60, 64, 67]] },
+  boss: { bpm: 148, chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]] }
+};
+function mNote(m, t, dur, type, vol, attack) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(typeof m === 'number' && m < 200 ? mtof(m) : m, t);
+  const a = attack || 0.01;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.05);
+  return o;
+}
+function mNoise(t, dur, vol, freq) {
+  const len = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = freq > 3000 ? 'highpass' : 'lowpass'; f.frequency.value = freq;
+  src.buffer = buf; g.gain.value = vol; src.connect(f); f.connect(g); g.connect(musicGain); src.start(t);
+}
+function musicStepAt(name, s, t) {
+  const tr = TRACKS[name], sixteenth = 60 / tr.bpm / 4, bar = sixteenth * 16;
+  const st16 = s % 16, ch = tr.chords[Math.floor(s / 16) % tr.chords.length];
+  if (name === 'calm') {
+    if (st16 === 0) ch.forEach((m) => mNote(m, t, bar * 0.95, 'triangle', 0.018, 0.4));
+    if (st16 % 2 === 0) { const pat = [0, 1, 2, 3, 2, 1, 2, 3]; mNote(ch[pat[st16 / 2]] + 12, t, sixteenth * 3, 'sine', 0.035); }
+    if (st16 === 0 || st16 === 8 || st16 === 11) mNote(ch[0] - 24, t, sixteenth * 4, 'sine', 0.09);
+    if (st16 === 4 || st16 === 12) mNoise(t, 0.08, 0.03, 1800);
+    if (st16 % 4 === 2) mNoise(t, 0.03, 0.012, 7000);
+  } else if (name === 'moon') {
+    if (st16 === 0) ch.forEach((m) => mNote(m, t, bar * 1.1, 'sine', 0.02, 0.8));
+    if (st16 % 4 === 0) mNote(ch[(st16 / 4) % ch.length] + 24, t, sixteenth * 6, 'sine', 0.025, 0.05);
+    if (st16 === 0) mNote(ch[0] - 24, t, bar * 0.9, 'sine', 0.06, 0.3);
+  } else {
+    if (st16 % 2 === 0) mNote(ch[0] - 24, t, sixteenth * 1.6, 'sawtooth', 0.045);
+    if (st16 % 4 === 0) { const o = mNote(130, t, 0.18, 'sine', 0.22); o.frequency.exponentialRampToValueAtTime(40, t + 0.16); }
+    if (st16 === 4 || st16 === 12) mNoise(t, 0.16, 0.12, 2200);
+    if (st16 % 2 === 1) mNoise(t, 0.03, 0.02, 8000);
+    if ([0, 3, 6, 10, 12, 14].includes(st16)) mNote(ch[[0, 1, 2, 1, 2, 0][[0, 3, 6, 10, 12, 14].indexOf(st16)]] + 12, t, sixteenth * 1.4, 'square', 0.03);
+    if (st16 === 0) ch.forEach((m) => mNote(m - 12, t, bar * 0.95, 'sawtooth', 0.012, 0.2));
+  }
+}
+function setMusic(name) {
+  if (name === musicName) return;
+  if (name && !ac) return;
+  if (ac && !musicBus) { musicBus = ac.createGain(); musicBus.gain.value = soundOn ? 0.55 : 0; musicBus.connect(master); }
+  if (musicGain) {
+    const old = musicGain, now = ac.currentTime;
+    old.gain.setValueAtTime(old.gain.value, now); old.gain.linearRampToValueAtTime(0.0001, now + 0.8);
+    setTimeout(() => old.disconnect(), 1000);
+    musicGain = null;
+  }
+  musicName = name;
+  if (!name) return;
+  musicGain = ac.createGain();
+  musicGain.gain.setValueAtTime(0.0001, ac.currentTime);
+  musicGain.gain.linearRampToValueAtTime(1, ac.currentTime + 1);
+  musicGain.connect(musicBus);
+  musicStep = 0; musicT = ac.currentTime + 0.1;
+}
+setInterval(() => {
+  if (!ac || !musicName || !musicGain) return;
+  const tr = TRACKS[musicName];
+  if (musicT < ac.currentTime) musicT = ac.currentTime + 0.05;
+  while (musicT < ac.currentTime + 0.3) {
+    musicStepAt(musicName, musicStep, musicT);
+    musicT += 60 / tr.bpm / 4;
+    musicStep++;
+  }
+}, 80);
+function levelMusic() { return L && L.def.bonus ? 'moon' : 'calm'; }
+
 const sfx = {
   coin: () => { tone(988, 0.08, 'square', 0.06); tone(1480, 0.12, 'square', 0.06, null, 0.06); },
   jump: () => tone(300, 0.2, 'triangle', 0.15, 660),
@@ -333,6 +410,7 @@ const sfx = {
   fail: () => [440, 370, 311, 262].forEach((f, i) => tone(f, 0.25, 'triangle', 0.14, null, i * 0.16)),
   boss: () => { tone(110, 0.5, 'sawtooth', 0.14, 70); noise(0.4, 0.3, 400); },
   rocket: () => { noise(2.4, 0.4, 500); tone(80, 2.2, 'sawtooth', 0.1, 400); },
+  thunder: () => { noise(1.6, 0.35, 260); noise(0.4, 0.25, 900); },
   egg: () => [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, null, i * 0.12))
 };
 
@@ -395,6 +473,25 @@ function buildLevel(def) {
   sky.renderOrder = -1;
   world.add(sky);
   L.sky = sky;
+  L.th = th;
+  if (def.boss) {
+    // Dark red storm sky for the Big Bear fight (fades in when the fight starts).
+    const stormTex = canvasTex(512, 256, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#12040a'); g.addColorStop(0.45, '#4a0f16'); g.addColorStop(0.8, '#8a2a1e'); g.addColorStop(1, '#c4502c');
+      c.fillStyle = g; c.fillRect(0, 0, 512, 256);
+      const rr = rng(11);
+      for (let i = 0; i < 46; i++) {
+        c.fillStyle = `rgba(${20 + rr() * 30},${8 + rr() * 10},${14 + rr() * 12},${0.35 + rr() * 0.4})`;
+        c.beginPath(); c.ellipse(rr() * 512, 20 + rr() * 140, 40 + rr() * 90, 12 + rr() * 22, 0, 0, 7); c.fill();
+      }
+    });
+    const storm = new THREE.Mesh(new THREE.PlaneGeometry(600, 160), new THREE.MeshBasicMaterial({ map: stormTex, fog: false, depthWrite: false, transparent: true, opacity: 0 }));
+    storm.position.set(0, 30, -139);
+    storm.renderOrder = -1;
+    world.add(storm);
+    L.stormSky = storm;
+  }
 
   /* --- solids --- */
   const ground = (x0, x1, top = 0) => {
@@ -784,7 +881,7 @@ function buildDecor(def, th, r) {
 const HW = 0.34, PH = 1.6;
 const p = {
   x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: null, coyote: 0, buffer: 0, jumpHeld: false,
-  hearts: 3, inv: 0, throwCd: 0, throwT: 0, phase: 0, land: 0, prevY: 0, spawnX: 0, hidden: false
+  hearts: 3, maxHearts: 3, inv: 0, throwCd: 0, throwT: 0, phase: 0, land: 0, prevY: 0, spawnX: 0, hidden: false
 };
 const st = {
   mode: 'menu',   // menu | playing | paused | cut | over
@@ -804,13 +901,16 @@ function startLevel(i) {
   goFullscreen();
   st.level = i;
   buildLevel(LEVELS[i]);
-  Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: null, coyote: 0, buffer: 0, hearts: 3, inv: 0, throwCd: 0, throwT: 0, land: 0, spawnX: 0, hidden: false });
+  Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: null, coyote: 0, buffer: 0, hearts: 3, maxHearts: 3, inv: 0, throwCd: 0, throwT: 0, land: 0, spawnX: 0, hidden: false });
   Object.assign(st, { mode: 'playing', t: 0, wallet: 0, coins: 0, kills: 0, bossKilled: false, cut: null, cutT: 0, started: performance.now(), shake: 0 });
   balls.forEach((b) => world.remove(b.mesh)); balls.length = 0;
   puffs.clear(); sparks.clear(); fire.clear();
   lofi.visible = true; lofi.scale.setScalar(1); p.prevY = 0;
   bossBar.hidden = true;
+  st.storm = 0; st.stormTarget = 0; st.flash = 0;
   setScreen('playing');
+  setMusic(null);
+  setMusic(levelMusic());
   const def = LEVELS[i];
   showBanner(def.bonus ? T('moon.bonus') : T('moon.level') + ' ' + def.n + ' · ' + T(def.key), 2200);
   if (def.bonus) setTimeout(() => { if (st.mode === 'playing' && st.level === i) showBanner(T('moon.bonusHint'), 2400); }, 2600);
@@ -828,14 +928,35 @@ function hurt(fromX) {
   p.inv = 1.6;
   p.vx = (p.x < fromX ? -1 : 1) * 7; p.vy = 8; p.ground = null;
   puffs.emit(p.x, p.y + 0.8, 0, 10, 3);
-  if (p.hearts <= 0) fail();
+  if (p.hearts <= 0) respawn();
 }
 
 function fall() {
   p.hearts--;
   sfx.hit();
-  if (p.hearts <= 0) { fail(); return; }
+  if (p.hearts <= 0) { respawn(); return; }
   Object.assign(p, { x: p.spawnX, y: 3, vx: 0, vy: 0, inv: 2, ground: null });
+}
+
+// Out of hearts: back to the last checkpoint with full hearts.
+function respawn() {
+  sfx.fail();
+  showBanner(T('moon.respawn'), 1800);
+  const a = L.arena, b = L.boss;
+  if (b && a.started && !st.bossKilled) {
+    // The Big Bear fight starts over, the bear keeps its full health.
+    a.started = false;
+    L.arenaWalls[0].off = true; L.arenaWalls[1].off = true;
+    L.camMin = -6; L.camMax = a.x0 + 14;
+    Object.assign(b, { x: a.x0 + 21, y: 0, vx: 0, vy: 0, hp: b.max, inv: 0, state: 'wait', jumpT: 3 });
+    b.waves.forEach((w) => world.remove(w.mesh)); b.waves.length = 0;
+    bossBar.hidden = true;
+    st.stormTarget = 0;
+    setMusic(levelMusic());
+  }
+  if (L.horde) L.horde.x = p.spawnX - 13;
+  Object.assign(p, { x: p.spawnX, y: 2, vx: 0, vy: 0, inv: 2, ground: null, hearts: p.maxHearts });
+  camPos.x = p.spawnX + 2;
 }
 
 function addWallet(v, x, y) {
@@ -908,6 +1029,7 @@ function bossDown() {
   // The right wall opens and the bear market arrives from the left.
   L.arenaWalls[1].off = true;
   L.camMax = L.endX - 12;
+  p.spawnX = L.arena.x1 - 2;
   setTimeout(() => {
     if (!L || !L.boss || st.mode !== 'playing') return;
     showBanner(T('moon.chase'), 2400);
@@ -1102,6 +1224,11 @@ function updateBoss(dt) {
   const a = L.arena;
   if (!a.started && p.x > a.x0 + 3) {
     a.started = true;
+    // Fighting the Big Bear: 5 hearts, a checkpoint at the arena door, storm and battle music.
+    p.maxHearts = 5; p.hearts = 5;
+    p.spawnX = a.x0 + 1;
+    st.stormTarget = 1;
+    setMusic('boss');
     L.arenaWalls[0].off = false; L.arenaWalls[1].off = false;
     L.camMin = a.x0 + 13; L.camMax = a.x0 + 15;
     b.state = 'walk';
@@ -1334,12 +1461,12 @@ const fmtTime = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).pad
 let hudCache = '';
 function updateHud() {
   const def = L.def;
-  const s = [st.wallet, st.coins, p.hearts, Math.floor(st.t)].join('|');
+  const s = [st.wallet, st.coins, p.hearts, p.maxHearts, Math.floor(st.t)].join('|');
   if (s === hudCache) return;
   hudCache = s;
   ui.wallet.textContent = fmtMoney(st.wallet);
   ui.coins.textContent = st.coins + '/' + L.coinTotal;
-  ui.hearts.textContent = '❤️'.repeat(Math.max(0, p.hearts)) + '🤍'.repeat(Math.max(0, 3 - p.hearts));
+  ui.hearts.textContent = '❤️'.repeat(Math.max(0, p.hearts)) + '🤍'.repeat(Math.max(0, p.maxHearts - p.hearts));
   ui.level.textContent = def.bonus ? '🌕 ' + T('moon.bonusShort') : T('moon.level') + ' ' + def.n;
   ui.time.textContent = fmtTime(st.t);
 }
@@ -1422,6 +1549,8 @@ function toMenu() {
   Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: null, inv: 0, hidden: false, throwT: 0 });
   lofi.visible = true; lofi.scale.setScalar(1);
   bossBar.hidden = true;
+  st.storm = 0; st.stormTarget = 0;
+  setMusic(ac ? 'calm' : null);
   camPos.set(2.6, 2.6, 7.5);
   renderLevels();
   setScreen('menu');
@@ -1439,6 +1568,7 @@ function stat(label, value) {
 function levelClear() {
   if (st.mode !== 'playing') return;
   st.mode = 'over';
+  setMusic(null);
   sfx.clear();
   const def = L.def;
   const timeBonus = Math.max(0, Math.floor((def.par - st.t) * 20));
@@ -1525,8 +1655,8 @@ $('btn-next').addEventListener('click', () => { stageEl.classList.remove('egg');
 $('btn-levels').addEventListener('click', () => { stageEl.classList.remove('egg'); toMenu(); });
 
 /* Pause, sound, full screen ------------------------------------------ */
-function pause() { if (st.mode !== 'playing') return; st.mode = 'paused'; setScreen('paused'); }
-function resume() { if (st.mode !== 'paused') return; st.mode = 'playing'; setScreen('playing'); last = performance.now(); }
+function pause() { if (st.mode !== 'playing') return; st.mode = 'paused'; setScreen('paused'); if (musicBus) musicBus.gain.setTargetAtTime(soundOn ? 0.15 : 0, ac.currentTime, 0.2); }
+function resume() { if (st.mode !== 'paused') return; st.mode = 'playing'; setScreen('playing'); last = performance.now(); if (musicBus) musicBus.gain.setTargetAtTime(soundOn ? 0.55 : 0, ac.currentTime, 0.2); }
 $('btn-pause').addEventListener('click', () => { if (st.mode === 'playing') pause(); else if (st.mode === 'paused') resume(); });
 $('btn-resume').addEventListener('click', resume);
 $('btn-restart').addEventListener('click', () => startLevel(st.level));
@@ -1536,6 +1666,7 @@ $('btn-sound').addEventListener('click', () => {
   soundOn = !soundOn;
   localStorage.setItem('mg-moon-sound', soundOn ? 'on' : 'off');
   paintSound();
+  if (musicBus) musicBus.gain.setTargetAtTime(soundOn ? 0.55 : 0, ac.currentTime, 0.1);
   if (soundOn) sfx.coin();
 });
 paintSound();
@@ -1622,6 +1753,23 @@ ui.pad.addEventListener('pointermove', (e) => {
 }));
 ui.pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
+const stormFog = new THREE.Color(0x4a1418), stormBg = new THREE.Color(0x3a0c12), tmpC = new THREE.Color();
+const sunWhite = new THREE.Color(0xffffff), sunRed = new THREE.Color(0xff7a5a);
+function updateStorm(dt) {
+  if (!L || !L.stormSky) return;
+  st.storm = (st.storm || 0) + ((st.stormTarget || 0) - (st.storm || 0)) * Math.min(1, dt * 0.8);
+  const k = st.storm;
+  L.stormSky.material.opacity = k;
+  L.stormSky.position.x = camPos.x;
+  scene.fog.color.copy(tmpC.setHex(L.th.fog)).lerp(stormFog, k);
+  scene.background.copy(tmpC.setStyle(L.th.sky[1])).lerp(stormBg, k);
+  sun.color.copy(sunWhite).lerp(sunRed, k);
+  // Lightning now and then
+  if (k > 0.7 && st.mode === 'playing' && Math.random() < dt * 0.25) { st.flash = 1; sfx.thunder(); }
+  st.flash = Math.max(0, (st.flash || 0) - dt * 3);
+  hemi.intensity = L.th.hemi * (1 - 0.35 * k) + st.flash * 2.5;
+}
+
 /* ------------------------------------------------------------------ */
 /* Main loop                                                            */
 /* ------------------------------------------------------------------ */
@@ -1649,6 +1797,7 @@ function frame(now) {
       if (q.t > 1) { world.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); pops.splice(i, 1); }
     }
     puffs.update(dt); sparks.update(dt); fire.update(dt);
+    updateStorm(dt);
     if (L.earth) { L.earth.rotation.y += dt * 0.05; L.earth.position.x = camPos.x + 22; }
     if (L.sun) L.sun.position.x = camPos.x + 40;
     if (L.goalFlag) L.goalFlag.rotation.y = Math.sin(st.t * 3) * 0.2;
@@ -1668,4 +1817,4 @@ loadLofi().catch((e) => console.error('Lofi model failed to load', e));
 requestAnimationFrame(frame);
 
 // For testing in the browser console.
-window.__moon = { st, p, keys, get L() { return L; }, startLevel, press, toMenu, levelClear, hurt, hitBoss, LEVELS, camera };
+window.__moon = { st, p, keys, get L() { return L; }, startLevel, press, toMenu, levelClear, hurt, hitBoss, LEVELS, camera, get music() { return musicName; } };
