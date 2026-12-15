@@ -765,6 +765,13 @@ function showBanner(text, ms) {
   showBanner.t = setTimeout(() => ui.banner.classList.remove('show'), ms || 1800);
 }
 
+let bumpT = 0;
+function bumpCoins() {
+  const el = ui.coins.parentElement;
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  clearTimeout(bumpT); bumpT = setTimeout(() => el.classList.remove('bump'), 250);
+}
+
 function setScreen(name) {
   ui.title.hidden = name !== 'title';
   ui.paused.hidden = name !== 'paused';
@@ -1062,11 +1069,7 @@ function frame(now) {
     const c = coins[i];
     c.o.position.z += dz;
     c.o.rotation.y += dt * 4;
-    if (c.taken) {
-      c.t += dt; c.o.position.y += dt * 6; c.o.scale.setScalar(Math.max(.01, 1 - c.t * 3));
-      if (c.t > .3) { coinPool.put(c.o); coins.splice(i, 1); }
-      continue;
-    }
+    if (c.taken) { coinPool.put(c.o); coins.splice(i, 1); continue; }
     if (c.o.position.z > GONE_Z) { coinPool.put(c.o); coins.splice(i, 1); continue; }
     if (!playing) continue;
     if (st.magnet > 0 && c.o.position.z > -14) {
@@ -1080,6 +1083,8 @@ function frame(now) {
       st.coins += st.pump > 0 ? 2 : 1;
       st.score += st.pump > 0 ? 20 : 10;
       sfx.coin();
+      emitSpray(c.o.position.x, c.o.position.y, c.o.position.z, 6, .6);
+      bumpCoins();
     }
   }
 
@@ -1114,10 +1119,10 @@ function frame(now) {
   const shake = st.hurt > 1.2 ? (st.hurt - 1.2) * .5 : 0;
   camera.position.set(
     lerp(camera.position.x, st.x * .55, Math.min(1, dt * 6)) + rand(-shake, shake),
-    3.3 + st.y * .3 + rand(-shake, shake),
+    4.3 + st.y * .3 + rand(-shake, shake),
     camBaseZ
   );
-  camLook.set(st.x * .35, 1.25 + st.y * .25, -9);
+  camLook.set(st.x * .35, .8 + st.y * .25, -10);
   camera.lookAt(camLook);
 
   if (playing) renderHud(false);

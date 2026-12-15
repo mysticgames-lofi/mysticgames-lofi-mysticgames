@@ -165,3 +165,5 @@ body.surf-page {
   .title-lofi { max-height: 30vh; }
   .keys { display: none; }
 }
+.hud-coins.bump img { animation: surf-bump .25s ease-out; }
+@keyframes surf-bump { 50% { transform: scale(1.35); } }
