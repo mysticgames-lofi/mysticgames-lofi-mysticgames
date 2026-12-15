@@ -1,6 +1,6 @@
 # SUI Surfers
 
-Lofi the Yeti surfs the Sui river. Each level starts on water and freezes into ice before the finish gate. The next level is faster. Your score is everything you collect until you run out of lives.
+Lofi the Yeti surfs the Sui river. Each level starts on water and freezes into ice before the finish gate. The next level is faster. Crash once and you are shaken for 5 seconds; crash again in that time and you wipe out. Your score is everything you collect until then.
 
 ## Controls
 

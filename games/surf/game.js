@@ -23,7 +23,7 @@ const ICE_FULL = 0.7;       // fully frozen from here to the finish
 const STAND_H = 1.9;
 const DUCK_H = 1.1;
 const GRAVITY = 22;
-const MAX_LIVES = 3;
+const DANGER_TIME = 5;      // after a crash, another crash within this many seconds ends the run
 
 const levelLength = (lv) => 900 + 150 * (lv - 1);
 const levelSpeed = (lv) => 16 * (1 + 0.12 * (lv - 1));
@@ -679,11 +679,11 @@ const sfx = {
 const st = {
   mode: 'title',          // title | playing | paused | dying | over
   level: 1, dist: 0, levelDist: 0, speed: 0,
-  score: 0, coins: 0, lives: MAX_LIVES,
+  score: 0, coins: 0, danger: 0,
   lane: 1, x: 0, vx: 0, y: 0, vy: 0, jumps: 0, duck: 0,
   hurt: 0, shield: false, magnet: 0, pump: 0,
   frozen: 0, nextRow: 30, nextPower: 600, started: 0, banner: 0,
-  t: 0, lean: 0, flip: 0
+  t: 0, lean: 0
 };
 
 function clearWorld() {
@@ -696,10 +696,10 @@ function resetGame() {
   clearWorld();
   Object.assign(st, {
     level: 1, dist: 0, levelDist: 0, speed: levelSpeed(1),
-    score: 0, coins: 0, lives: MAX_LIVES,
+    score: 0, coins: 0, danger: 0,
     lane: 1, x: 0, vx: 0, y: 0, vy: 0, jumps: 0, duck: 0,
     hurt: 0, shield: false, magnet: 0, pump: 0,
-    frozen: 0, nextRow: 28, nextPower: rand(280, 420), banner: 0, lean: 0, flip: 0
+    frozen: 0, nextRow: 28, nextPower: rand(280, 420), banner: 0, lean: 0
   });
   rig.rotation.set(0, 0, 0); rig.scale.set(1, 1, 1);
   player.position.set(0, 0, 0);
@@ -759,7 +759,7 @@ function move(dir) {
   else if (dir === 'right' && st.lane < 2) { st.lane++; st.lean = -1; sfx.lane(); carve(-1); }
   else if (dir === 'up') {
     if (st.y <= .001) { st.vy = 8.2; st.jumps = 1; st.duck = 0; sfx.jump(); emitSpray(st.x, .2, .3, 14, 1); }
-    else if (st.jumps < 2) { st.vy = 7; st.jumps = 2; st.flip = 1; sfx.jump(); }
+    else if (st.jumps < 2) { st.vy = 7; st.jumps = 2; sfx.jump(); }
   } else if (dir === 'down') {
     st.duck = .75;
     if (st.y > .001) st.vy = Math.min(st.vy, -13);
@@ -797,25 +797,26 @@ const ui = {
   hud: $('hud'), score: $('hud-score'), coins: $('hud-coins'), lives: $('hud-lives'), level: $('hud-level'),
   fill: $('progress-fill'), pct: $('progress-pct'), powers: $('hud-powers'),
   title: $('screen-title'), paused: $('screen-pause'), over: $('screen-over'), banner: $('banner'),
-  sound: $('btn-sound'), pauseBtn: $('btn-pause')
+  sound: $('btn-sound'), pauseBtn: $('btn-pause'),
+  heart: $('hud-heart'), dangerBar: $('hud-danger-bar')
 };
 let hudCache = {};
 function renderHud(force) {
   const p = clamp(st.levelDist / levelLength(st.level), 0, 1);
   const vals = {
     score: Math.floor(st.score).toLocaleString(), coins: st.coins, level: st.level,
-    lives: st.lives, pct: Math.floor(p * 100),
+    danger: st.danger > 0, pct: Math.floor(p * 100),
     powers: (st.shield ? '❄️' : '') + (st.magnet > 0 ? '🧲' : '') + (st.pump > 0 ? '🚀' : '')
   };
   if (force || vals.score !== hudCache.score) ui.score.textContent = vals.score;
   if (force || vals.coins !== hudCache.coins) ui.coins.textContent = vals.coins;
   if (force || vals.level !== hudCache.level) ui.level.textContent = T('surf.level') + ' ' + vals.level;
-  if (force || vals.lives !== hudCache.lives) {
-    ui.lives.innerHTML = '';
-    for (let i = 0; i < MAX_LIVES; i++) {
-      const s = document.createElement('span'); s.textContent = '❤'; if (i >= st.lives) s.className = 'lost'; ui.lives.appendChild(s);
-    }
+  // One heart: whole when safe, broken with a draining bar after a crash
+  if (force || vals.danger !== hudCache.danger) {
+    ui.lives.classList.toggle('danger', vals.danger);
+    ui.heart.textContent = vals.danger ? '💔' : '❤';
   }
+  if (vals.danger) ui.dangerBar.style.width = (st.danger / DANGER_TIME * 100).toFixed(1) + '%';
   if (force || vals.pct !== hudCache.pct) { ui.fill.style.height = vals.pct + '%'; ui.pct.textContent = vals.pct + '%'; ui.pct.style.bottom = vals.pct + '%'; }
   if (force || vals.powers !== hudCache.powers) ui.powers.textContent = vals.powers;
   hudCache = vals;
@@ -1052,10 +1053,11 @@ function frame(now) {
   st.x += st.vx * dt;
   if (st.y > 0 || st.vy > 0) {
     st.vy -= GRAVITY * dt; st.y += st.vy * dt;
-    if (st.y <= 0) { st.y = 0; st.vy = 0; st.jumps = 0; st.flip = 0; if (moving) { emitSpray(st.x - .3, .15, .2, 16, 1.2, -1, 1.2); emitSpray(st.x + .3, .15, .2, 16, 1.2, 1, 1.2); showSplash(st.x - .3, -.2, -1, 1.1); showSplash(st.x + .3, -.2, 1, 1.1); } }
+    if (st.y <= 0) { st.y = 0; st.vy = 0; st.jumps = 0; if (moving) { emitSpray(st.x - .3, .15, .2, 16, 1.2, -1, 1.2); emitSpray(st.x + .3, .15, .2, 16, 1.2, 1, 1.2); showSplash(st.x - .3, -.2, -1, 1.1); showSplash(st.x + .3, -.2, 1, 1.1); } }
   }
   if (st.duck > 0) st.duck -= dt;
   if (st.hurt > 0) st.hurt -= dt;
+  if (st.danger > 0 && playing) st.danger = Math.max(0, st.danger - dt);
   if (st.magnet > 0) st.magnet -= dt;
   if (st.pump > 0) st.pump -= dt;
   st.lean *= Math.max(0, 1 - 5 * dt);
@@ -1073,7 +1075,6 @@ function frame(now) {
   rig.scale.x = lerp(rig.scale.x, ducking ? 1.08 : 1, Math.min(1, dt * 16));
   tilt.rotation.z = lerp(tilt.rotation.z, st.lean * .2 - st.vx * .03, Math.min(1, dt * 10));
   tilt.rotation.x = lerp(tilt.rotation.x, air ? -.18 + st.vy * -.015 : 0, Math.min(1, dt * 8));
-  if (st.flip > 0) { st.flip = Math.max(0, st.flip - dt * 2.2); tilt.rotation.y = (1 - st.flip) * Math.PI * 2; } else tilt.rotation.y = 0;
   // Gentle glide: a small side-to-side rock and drift, never more than a few degrees
   rig.rotation.z = air ? 0 : Math.sin(t * 1.7) * .04;
   board.rotation.z = rig.rotation.z * .5;
@@ -1122,7 +1123,7 @@ function frame(now) {
     if (ob.z < -reach || ob.z - dz > reach) continue;   // swept, so fast frames cannot skip it
     if (Math.abs(ob.x - st.x) > s.half + .42) continue;
     if (s.type === 'ramp') {
-      if (st.y < .35) { st.vy = 11.5; st.y = .36; st.jumps = 1; st.flip = 1; sfx.ramp(); emitSpray(st.x, .3, .2, 22, 1.4); ob.hit = true; }
+      if (st.y < .35) { st.vy = 11.5; st.y = .36; st.jumps = 1; sfx.ramp(); emitSpray(st.x, .3, .2, 22, 1.4); ob.hit = true; }
       continue;
     }
     const hgt = (ducking ? DUCK_H : STAND_H);
@@ -1210,13 +1211,18 @@ function hitObstacle(ob) {
     st.shield = false; st.hurt = .8; sfx.power(); showBanner(T('surf.shieldUsed'), 1100);
     return;
   }
-  st.lives--;
-  st.hurt = 1.6;
   sfx.hit();
   if (navigator.vibrate) navigator.vibrate(90);
   emitSpray(st.x, .5, .2, 24, 1.5);
+  if (st.danger > 0) {                         // second crash in a row: wipeout
+    st.danger = 0; st.hurt = 1.6;
+    renderHud(true);
+    st.mode = 'dying'; st.dieT = 0; setScreen('dying');
+    return;
+  }
+  st.danger = DANGER_TIME; st.hurt = 1;
+  showBanner(T('surf.careful'), 1300);
   renderHud(true);
-  if (st.lives <= 0) { st.mode = 'dying'; st.dieT = 0; setScreen('dying'); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1231,4 +1237,4 @@ document.addEventListener('mg:lang', () => renderHud(true));
 requestAnimationFrame((n) => { last = n; frame(n); });
 
 // For automated checks.
-window.__surf = { st, move, start, obstacles, coins, splashes };
+window.__surf = { st, move, start, obstacles, coins, hit: () => hitObstacle({ hit: false, x: st.x, spec: { half: 1 } }) };
