@@ -2,6 +2,7 @@
    Swipe left/right to change lane, up to jump, down to duck.
    Each level starts on the water and freezes into ice before the finish. */
 import * as THREE from './vendor/three.min.js';
+import { loadLofi3D } from '/js/lofi3d.js';
 
 const T = (k) => (window.MG_T ? window.MG_T(k) : k);
 const $ = (id) => document.getElementById(id);
@@ -468,42 +469,27 @@ function addPower(kind, lane, z) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Lofi on his board: picture cut into body, head and arms that move   */
+/* Lofi on his board: the 3D model (shared with Road to 100B)           */
 /* ------------------------------------------------------------------ */
-const SPR_H = 2.5;                             // world height of the picture
-const PX = SPR_H / 700;                        // world units per picture pixel (473 x 700)
-const SPR_W = 473 * PX;
-const ROOT = [245, 645];                       // between his feet: he rocks on this point
-const toW = (px, py) => [(px - ROOT[0]) * PX, (ROOT[1] - py) * PX];
-const lofiGeo = new THREE.PlaneGeometry(SPR_W, SPR_H);
-const lofiMats = [];
-// Every part is the full picture size, so it lines up; the pivot is the joint.
-function part(url, pivotPx, z) {
-  const mat = new THREE.MeshBasicMaterial({ map: tex(url), transparent: true, alphaTest: .08, side: 2 });
-  lofiMats.push(mat);
-  const mesh = new THREE.Mesh(lofiGeo, mat);
-  const [cx, cy] = toW(473 / 2, 350);
-  const [px, py] = toW(pivotPx[0], pivotPx[1]);
-  const pivot = new THREE.Group();
-  pivot.position.set(px, py, z);
-  mesh.position.set(cx - px, cy - py, 0);
-  pivot.add(mesh);
-  pivot.userData.y = py;
-  return pivot;
-}
-
+const LOFI_H = 2.15;
 const player = new THREE.Group();          // moves in lanes, jumps
 const tilt = new THREE.Group();            // leans with the board
 const rig = new THREE.Group();             // glide sway, squash, crouch
 player.add(tilt); tilt.add(rig);
 scene.add(player);
 
-const body = part('assets/surf-body.webp', ROOT, 0);
-const head = part('assets/surf-head.webp', [215, 178], .01);
-const armL = part('assets/surf-arm-l.webp', [150, 205], .02);
-const armR = part('assets/surf-arm-r.webp', [315, 200], .02);
-rig.add(body, head, armL, armR);
+// Back to the camera, turned a little to the side like a surfer's stance.
+const lofiTurn = new THREE.Group();
+lofiTurn.rotation.y = Math.PI + .42;
+rig.add(lofiTurn);
 rig.position.y = .14;
+let lofi3d = null;
+loadLofi3D(THREE, LOFI_H).then((l) => {
+  lofi3d = l;
+  // The camera sees his back, away from the sun: a little self light keeps the fur white.
+  l.material.emissive.set(0xffffff); l.material.emissiveMap = l.material.map; l.material.emissiveIntensity = .32;
+  lofiTurn.add(l.mesh);
+}).catch((e) => console.error('Lofi model failed to load', e));
 
 // The board points straight ahead so he glides forward, not sideways.
 const boardTop = canvasTex(128, 128, (g, w, h) => {
@@ -703,7 +689,6 @@ function resetGame() {
   });
   rig.rotation.set(0, 0, 0); rig.scale.set(1, 1, 1);
   player.position.set(0, 0, 0);
-  lofiMats.forEach((m) => { m.opacity = 1; });
   bubble.visible = false;
   renderHud(true);
 }
@@ -1070,24 +1055,31 @@ function frame(now) {
   const air = st.y > .05;
   const bob = air ? 0 : Math.sin(t * 3.4) * .025;
   rig.position.y = .14 + bob;
-  const crouch = ducking ? .62 : (air ? .97 : 1 + Math.sin(t * 3.4) * .01);
+  const crouch = air ? .97 : 1 + Math.sin(t * 3.4) * .01;
   rig.scale.y = lerp(rig.scale.y, crouch, Math.min(1, dt * 16));
-  rig.scale.x = lerp(rig.scale.x, ducking ? 1.08 : 1, Math.min(1, dt * 16));
+  rig.scale.x = 1;
   tilt.rotation.z = lerp(tilt.rotation.z, st.lean * .2 - st.vx * .03, Math.min(1, dt * 10));
   tilt.rotation.x = lerp(tilt.rotation.x, air ? -.18 + st.vy * -.015 : 0, Math.min(1, dt * 8));
   // Gentle glide: a small side-to-side rock and drift, never more than a few degrees
   rig.rotation.z = air ? 0 : Math.sin(t * 1.7) * .04;
   board.rotation.z = rig.rotation.z * .5;
   rig.position.x = air ? 0 : Math.sin(t * 1.7 - .6) * .07;
-  // Body breathes, head nods, arms keep balance; up in the air, down when ducking
-  body.scale.y = 1 + Math.sin(t * 3.4 + .4) * .012;
-  head.rotation.z = Math.sin(t * 2.2) * .05 - st.lean * .1 - rig.rotation.z * .6;
-  head.position.y = head.userData.y + Math.sin(t * 3.4 + 1) * .012 + (ducking ? -.04 : 0);
-  const raise = air ? .3 + Math.min(.1, Math.max(0, st.vy) * .02) : (ducking ? .2 : 0);
-  const balance = Math.sin(t * 1.7) * .08;
-  const ease = Math.min(1, dt * 10);
-  armL.rotation.z = lerp(armL.rotation.z, -(raise + balance + Math.max(0, st.lean) * .25) + Math.sin(t * 4.1) * .03, ease);
-  armR.rotation.z = lerp(armR.rotation.z, raise - balance + Math.max(0, -st.lean) * .25 + Math.sin(t * 4.1 + 1.3) * .03, ease);
+  // Surfer stance: feet apart, arms out for balance; arms up in the air, low when ducking
+  rig.rotation.x = lerp(rig.rotation.x, ducking ? -.12 : 0, Math.min(1, dt * 12));
+  if (lofi3d) {
+    const ps = lofi3d.pose;
+    const balance = Math.sin(t * 1.7) * .1;
+    const out = air ? .95 + Math.min(.15, Math.max(0, st.vy) * .03) : (ducking ? .22 : .6);
+    lofiTurn.rotation.y = lerp(lofiTurn.rotation.y, Math.PI + (ducking ? .12 : .42), Math.min(1, dt * 10));
+    ps.crouch = ducking ? 1 : 0;
+    const bal = ducking ? 0 : 1;
+    ps.armOutL = out + bal * balance + Math.max(0, -st.lean) * .25 + Math.sin(t * 4.1) * .04;
+    ps.armOutR = out - bal * balance + Math.max(0, st.lean) * .25 + Math.sin(t * 4.1 + 1.3) * .04;
+    ps.armL = air ? -.35 : (ducking ? -.25 : .1); ps.armR = air ? -.25 : (ducking ? -.25 : -.1);
+    ps.legOut = air ? .08 : (ducking ? .12 : .17);
+    ps.legL = air ? -.45 : (ducking ? 0 : .14); ps.legR = air ? .3 : (ducking ? 0 : -.14);
+    lofi3d.apply(Math.min(1, dt * 10));
+  }
   shadow.position.x = st.x;
   const ss = 1 / (1 + st.y * .35);
   shadow.scale.set(ss, ss, 1);

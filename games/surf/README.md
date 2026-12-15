@@ -16,7 +16,7 @@ Lofi the Yeti surfs the Sui river. Each level starts on water and freezes into i
 - `index.html`: the page (title, pause and game-over screens, HUD).
 - `game.js`: the game (an ES module). Tuning values are at the top.
 - `surf.css`: styles for this page only.
-- `assets/`: Lofi cut into parts (head, body, arms) so he can move, plus the SUI coin.
+- `assets/`: the SUI coin and the Lofi picture for the title screen. Lofi on the board is the 3D model from `/js/lofi3d.js` (mesh in `/games/moon/assets`), shared with Road to 100B.
 - `vendor/three.min.js`: a small build of [three.js](https://threejs.org) r187 with only the parts the game uses.
 
 Scores go to the leaderboard through `MG_AUTH.submitScore('surf', score, ms)`. Guests can play freely. Their last score is kept and saved if they log in within an hour.
