@@ -143,13 +143,6 @@ const stripeTex = canvasTex(64, 64, (g, w, h) => {
   for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e43b3b'; g.fillRect(0, i * h / 4, w, h / 4); }
 });
 
-const boardTex = canvasTex(64, 256, (g, w, h) => {
-  const grd = g.createLinearGradient(0, 0, w, 0);
-  grd.addColorStop(0, '#1e5fd0'); grd.addColorStop(.5, '#3f8cff'); grd.addColorStop(1, '#1e5fd0');
-  g.fillStyle = grd; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 4, 0, 8, h);
-  g.fillStyle = '#6fd3ff'; g.fillRect(w / 2 - 12, 0, 4, h); g.fillRect(w / 2 + 8, 0, 4, h);
-});
 
 const signTex = (text, bg, fg) => canvasTex(256, 64, (g, w, h) => {
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -475,47 +468,42 @@ function addPower(kind, lane, z) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Lofi rig: cut-out sprite parts that move on their own               */
+/* Lofi on his board: picture cut into body, head and arms that move   */
 /* ------------------------------------------------------------------ */
-const FIG_H = 1.9;
-const S = FIG_H / 956;                         // world units per source pixel
-const toW = (px, py) => [(px - 287) * S, (954 - py) * S];
-function part(url, box, pivotPx) {
-  const [x0, y0, x1, y1] = box;
-  const w = (x1 - x0) * S, h = (y1 - y0) * S;
-  const mat = new THREE.MeshBasicMaterial({ map: tex(url), transparent: true, alphaTest: .08, depthWrite: true });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  const [cx, cy] = toW((x0 + x1) / 2, (y0 + y1) / 2);
-  const pivot = new THREE.Group();
+const SPR_H = 2.5;                             // world height of the picture
+const PX = SPR_H / 700;                        // world units per picture pixel (473 x 700)
+const SPR_W = 473 * PX;
+const ROOT = [236, 682];                       // under the board: he rocks on this point
+const toW = (px, py) => [(px - ROOT[0]) * PX, (ROOT[1] - py) * PX];
+const lofiGeo = new THREE.PlaneGeometry(SPR_W, SPR_H);
+const lofiMats = [];
+// Every part is the full picture size, so it lines up; the pivot is the joint.
+function part(url, pivotPx, z) {
+  const mat = new THREE.MeshBasicMaterial({ map: tex(url), transparent: true, alphaTest: .08, side: 2 });
+  lofiMats.push(mat);
+  const mesh = new THREE.Mesh(lofiGeo, mat);
+  const [cx, cy] = toW(473 / 2, 350);
   const [px, py] = toW(pivotPx[0], pivotPx[1]);
-  pivot.position.set(px, py, 0);
+  const pivot = new THREE.Group();
+  pivot.position.set(px, py, z);
   mesh.position.set(cx - px, cy - py, 0);
   pivot.add(mesh);
-  return { pivot, mesh, mat };
+  pivot.userData.y = py;
+  return pivot;
 }
 
 const player = new THREE.Group();          // moves in lanes, jumps
 const tilt = new THREE.Group();            // leans with the board
-const rig = new THREE.Group();             // squash, crouch, wobble
+const rig = new THREE.Group();             // glide sway, squash, crouch
 player.add(tilt); tilt.add(rig);
 scene.add(player);
 
-const body = part('assets/lofi-body.webp', [35, 229, 543, 954], [287, 954]);
-const head = part('assets/lofi-head.webp', [110, 2, 450, 251], [287, 240]);
-const armL = part('assets/lofi-arm-l.webp', [2, 258, 169, 706], [128, 290]);
-const armR = part('assets/lofi-arm-r.webp', [406, 258, 572, 706], [446, 290]);
-head.pivot.position.z = .01; armL.pivot.position.z = .02; armR.pivot.position.z = .02;
-rig.add(body.pivot, head.pivot, armL.pivot, armR.pivot);
-rig.position.y = .13;
-const lofiMats = [body.mat, head.mat, armL.mat, armR.mat];
-
-const board = new THREE.Mesh(
-  new THREE.SphereGeometry(1, 24, 12),
-  new THREE.MeshStandardMaterial({ map: boardTex, roughness: .35, metalness: .1 })
-);
-board.scale.set(.62, .07, 1.45);
-board.position.set(0, .1, -.15);
-tilt.add(board);
+const body = part('assets/surf-body.webp', ROOT, 0);
+const head = part('assets/surf-head.webp', [215, 178], .01);
+const armL = part('assets/surf-arm-l.webp', [150, 205], .02);
+const armR = part('assets/surf-arm-r.webp', [315, 200], .02);
+rig.add(body, head, armL, armR);
+rig.position.y = .02;
 
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
 shadow.rotation.x = -Math.PI / 2;
@@ -1003,21 +991,26 @@ function frame(now) {
   const t = st.t;
   const ducking = st.duck > 0;
   const air = st.y > .05;
-  const bob = air ? 0 : Math.sin(t * 6) * .045 + Math.sin(t * 2.1) * .03;
-  rig.position.y = .13 + bob;
-  const crouch = ducking ? .62 : (air ? .97 : 1 + Math.sin(t * 6) * .015);
+  const bob = air ? 0 : Math.sin(t * 3.4) * .025;
+  rig.position.y = .02 + bob;
+  const crouch = ducking ? .62 : (air ? .97 : 1 + Math.sin(t * 3.4) * .01);
   rig.scale.y = lerp(rig.scale.y, crouch, Math.min(1, dt * 16));
   rig.scale.x = lerp(rig.scale.x, ducking ? 1.08 : 1, Math.min(1, dt * 16));
-  const sway = Math.sin(t * 2.2) * .05;
-  tilt.rotation.z = lerp(tilt.rotation.z, st.lean * .35 - st.vx * .045 + sway, Math.min(1, dt * 10));
+  tilt.rotation.z = lerp(tilt.rotation.z, st.lean * .2 - st.vx * .03, Math.min(1, dt * 10));
   tilt.rotation.x = lerp(tilt.rotation.x, air ? -.18 + st.vy * -.015 : 0, Math.min(1, dt * 8));
   if (st.flip > 0) { st.flip = Math.max(0, st.flip - dt * 2.2); tilt.rotation.y = (1 - st.flip) * Math.PI * 2; } else tilt.rotation.y = 0;
-  head.pivot.rotation.z = Math.sin(t * 2.6) * .07 - st.lean * .1;
-  head.pivot.position.y = toW(0, 240)[1] + Math.sin(t * 6 + .6) * .015;
-  const reach = air ? 1.35 : (ducking ? .25 : .62);
-  armL.pivot.rotation.z = lerp(armL.pivot.rotation.z, -(reach + Math.sin(t * 5) * .14 + st.lean * .35), Math.min(1, dt * 12));
-  armR.pivot.rotation.z = lerp(armR.pivot.rotation.z, reach + Math.sin(t * 5 + 1.4) * .14 - st.lean * .35, Math.min(1, dt * 12));
-  board.rotation.y = -st.vx * .03;
+  // Gentle glide: a small side-to-side rock and drift, never more than a few degrees
+  rig.rotation.z = air ? 0 : Math.sin(t * 1.7) * .045;
+  rig.position.x = air ? 0 : Math.sin(t * 1.7 - .6) * .07;
+  // Body breathes, head nods, arms keep balance; up in the air, down when ducking
+  body.scale.y = 1 + Math.sin(t * 3.4 + .4) * .012;
+  head.rotation.z = Math.sin(t * 2.2) * .05 - st.lean * .1 - rig.rotation.z * .6;
+  head.position.y = head.userData.y + Math.sin(t * 3.4 + 1) * .012 + (ducking ? -.04 : 0);
+  const raise = air ? .3 + Math.min(.1, Math.max(0, st.vy) * .02) : (ducking ? .2 : 0);
+  const balance = Math.sin(t * 1.7) * .08;
+  const ease = Math.min(1, dt * 10);
+  armL.rotation.z = lerp(armL.rotation.z, -(raise + balance + Math.max(0, st.lean) * .25) + Math.sin(t * 4.1) * .03, ease);
+  armR.rotation.z = lerp(armR.rotation.z, raise - balance + Math.max(0, -st.lean) * .25 + Math.sin(t * 4.1 + 1.3) * .03, ease);
   shadow.position.x = st.x;
   const ss = 1 / (1 + st.y * .35);
   shadow.scale.set(ss, ss, 1);
