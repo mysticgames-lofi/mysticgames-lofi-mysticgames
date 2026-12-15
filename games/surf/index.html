@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>SUI Surfers · Mystic Games</title>
+  <meta name="description" content="SUI Surfers: Lofi the Yeti surfs the Sui river. Swipe to dodge, jump and duck, collect SUI coins before the water freezes.">
+  <meta name="theme-color" content="#3aa0f0">
+  <meta property="og:title" content="SUI Surfers · Mystic Games">
+  <meta property="og:description" content="Lofi the Yeti surfs the Sui river. Free to play in your browser.">
+  <meta property="og:url" content="https://mysticgames.tech/games/surf/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/games/surf.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SUI Surfers">
+  <link rel="manifest" href="/games/surf/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/games/surf/surf.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="surf" data-bare class="surf-page">
+  <script src="/js/layout.js"></script>
+
+  <main class="stage" id="stage">
+    <div class="sky" aria-hidden="true"></div>
+    <div class="sky sky-ice" id="sky-ice" aria-hidden="true"></div>
+    <canvas id="game-canvas" aria-label="SUI Surfers game"></canvas>
+
+    <!-- In-game HUD -->
+    <div class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="hud-score" id="hud-score">0</div>
+        <div class="hud-coins"><img src="assets/coin.webp" alt="" width="128" height="128"><span id="hud-coins">0</span></div>
+        <div class="hud-lives" id="hud-lives" aria-label="Lives"></div>
+        <div class="hud-powers" id="hud-powers"></div>
+      </div>
+      <div class="hud-level" id="hud-level">Level 1</div>
+      <div class="progress" aria-hidden="true">
+        <span class="progress-flag">🏁</span>
+        <div class="progress-track">
+          <div class="progress-ice"></div>
+          <div class="progress-fill" id="progress-fill"></div>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="corner">
+      <button type="button" class="hud-btn" id="btn-pause" aria-label="Pause">⏸</button>
+      <button type="button" class="hud-btn" id="btn-sound" aria-label="Sound">🔊</button>
+    </div>
+
+    <div class="banner" id="banner" aria-live="polite"></div>
+
+    <!-- Title -->
+    <section class="screen screen-title" id="screen-title">
+      <div class="title-top">
+        <a class="pill" href="/games/">← <span data-i18n="surf.back">Arcade</span></a>
+        <div class="lang lang-mini" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+      </div>
+      <div class="title-art" aria-hidden="true">
+        <img class="c c1" src="assets/coin.webp" alt="" width="128" height="128">
+        <img class="c c2" src="assets/coin.webp" alt="" width="128" height="128">
+        <img class="c c3" src="assets/coin.webp" alt="" width="128" height="128">
+        <img class="title-lofi" src="assets/lofi-front.webp" alt="Lofi the Yeti" width="411" height="671">
+      </div>
+      <div class="title-card">
+        <h1 class="logo">SUI <span>Surfers</span></h1>
+        <p class="tagline" data-i18n="surf.tagline">Ride the Sui river, race the freeze and grab every SUI coin.</p>
+        <button type="button" class="big-btn" id="btn-play"><span data-i18n="surf.play">Tap to play</span></button>
+        <ul class="howto">
+          <li><b>⬅️➡️</b><span data-i18n="surf.how1">Swipe left or right to change lane</span></li>
+          <li><b>⬆️</b><span data-i18n="surf.how2">Swipe up to jump, twice for a double jump</span></li>
+          <li><b>⬇️</b><span data-i18n="surf.how3">Swipe down to duck under gates</span></li>
+          <li><b>❤️</b><span data-i18n="surf.how4">3 lives. The river freezes before the finish!</span></li>
+        </ul>
+        <p class="keys" data-i18n="surf.keys">On a computer: arrow keys or WASD</p>
+        <p class="best"><span data-i18n="surf.best">Best</span>: <b id="title-best">0</b></p>
+      </div>
+    </section>
+
+    <!-- Pause -->
+    <section class="screen screen-pause" id="screen-pause" hidden>
+      <div class="panel">
+        <h2 data-i18n="surf.paused">Paused</h2>
+        <button type="button" class="big-btn" id="btn-resume"><span data-i18n="surf.resume">Resume</span></button>
+        <button type="button" class="ghost-btn" id="btn-quit" data-i18n="surf.quit">Back to menu</button>
+      </div>
+    </section>
+
+    <!-- Game over -->
+    <section class="screen screen-over" id="screen-over" hidden>
+      <div class="panel">
+        <img class="over-lofi" src="assets/lofi-front.webp" alt="" width="411" height="671">
+        <h2 data-i18n="surf.over">Wipeout!</h2>
+        <p class="new-best" id="over-newbest" hidden data-i18n="surf.newBest">New best! 🎉</p>
+        <p class="over-score" id="over-score">0</p>
+        <dl class="over-stats">
+          <div><dt data-i18n="surf.best">Best</dt><dd id="over-best">0</dd></div>
+          <div><dt data-i18n="surf.coins">Coins</dt><dd id="over-coins">0</dd></div>
+          <div><dt data-i18n="surf.level">Level</dt><dd id="over-level">1</dd></div>
+        </dl>
+        <p class="over-save" id="over-save"></p>
+        <button type="button" class="ghost-btn" id="btn-save" hidden data-i18n="surf.saveBtn">Log in &amp; save score</button>
+        <button type="button" class="big-btn" id="btn-again"><span data-i18n="surf.again">Play again</span></button>
+        <div class="over-links">
+          <a href="/leaderboard/" data-i18n="surf.board">Leaderboard</a>
+          <button type="button" class="link-btn" id="btn-menu" data-i18n="surf.quit">Back to menu</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script type="module" src="/games/surf/game.js"></script>
+</body>
+</html>

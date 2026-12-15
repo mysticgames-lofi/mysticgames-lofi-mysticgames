@@ -23,7 +23,7 @@
   };
 
   window.MG_GAMES = [
-    { id: 'surf', title: 'SUI Surfers', art: 'SUI<br>Surfers', scene: scenes.surf, cat: 'arcade', tags: ['tag.runner', 'tag.arcade'], status: 'soon', url: '' }
+    { id: 'surf', title: 'SUI Surfers', art: 'SUI<br>Surfers', scene: scenes.surf, img: '/assets/games/surf.webp', cat: 'arcade', tags: ['tag.runner', 'tag.arcade'], status: 'live', url: '/games/surf/' }
   ];
 
   /* Sui meme community cabinets. Each open slot shows "Your meme here".

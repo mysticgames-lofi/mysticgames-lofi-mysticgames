@@ -66,14 +66,16 @@
     dialog.querySelector('.auth-in').hidden = !loggedIn;
 
     var btn = $('login-btn');
-    var who = btn.querySelector('.who');
-    var label = btn.querySelector('.label');
+    var who = btn && btn.querySelector('.who');
+    var label = btn && btn.querySelector('.label');
     if (loggedIn) {
       var name = profile && profile.username ? profile.username : (user.email || '').split('@')[0];
-      who.innerHTML = '<img src="' + esc(safeImg(profile && profile.avatar_url)) + '" alt="" referrerpolicy="no-referrer">';
-      label.removeAttribute('data-i18n');
-      label.textContent = name;
-      btn.classList.add('in');
+      if (btn) {
+        who.innerHTML = '<img src="' + esc(safeImg(profile && profile.avatar_url)) + '" alt="" referrerpolicy="no-referrer">';
+        label.removeAttribute('data-i18n');
+        label.textContent = name;
+        btn.classList.add('in');
+      }
       $('auth-email-show').textContent = user.email || '';
       $('auth-avatar').src = safeImg(profile && profile.avatar_url);
       $('auth-avatar').referrerPolicy = 'no-referrer';
@@ -84,10 +86,12 @@
         $('rank-login').hidden = true;
       }
     } else {
-      who.innerHTML = '<svg><use href="#i-user"/></svg>';
-      label.setAttribute('data-i18n', 'auth.login');
-      label.textContent = t('auth.login');
-      btn.classList.remove('in');
+      if (btn) {
+        who.innerHTML = '<svg><use href="#i-user"/></svg>';
+        label.setAttribute('data-i18n', 'auth.login');
+        label.textContent = t('auth.login');
+        btn.classList.remove('in');
+      }
       if ($('rank-me')) {
         $('rank-me').setAttribute('data-i18n', 'rank.guest');
         $('rank-me').textContent = t('rank.guest');
@@ -240,15 +244,40 @@
     if (!isFinite(score) || score < 0) return Promise.resolve({ saved: false, reason: 'invalid' });
     if (!sb) return Promise.resolve({ saved: false, reason: 'offline' });
     if (!user) {
+      // Keep the run so it can be saved right after logging in, even if the
+      // email link opens a new tab or reloads the page.
+      try {
+        localStorage.setItem(PENDING, JSON.stringify({ game: game, score: score, ms: durationMs, at: Date.now() }));
+      } catch (e) {}
       openDialog(t('auth.saveScore').replace('{score}', score.toLocaleString()));
       return Promise.resolve({ saved: false, reason: 'guest' });
     }
+    return insertScore(game, score, durationMs);
+  }
+
+  var PENDING = 'mg-pending-score';
+  function insertScore(game, score, durationMs) {
     var row = { game: game, score: score };
     if (durationMs != null) row.duration_ms = Math.max(0, Math.floor(durationMs));
     return sb.from('scores').insert(row).then(function (res) {
       if (res.error) return { saved: false, reason: res.error.message };
       loadBoard();
       return { saved: true };
+    }, function () { return { saved: false, reason: 'network' }; });
+  }
+
+  // A guest run from the last hour goes on the board once the player logs in.
+  function savePending() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(PENDING) || 'null'); } catch (e) {}
+    if (!raw || !user) return;
+    localStorage.removeItem(PENDING);
+    if (Date.now() - raw.at > 3600 * 1000 || !(raw.score > 0)) return;
+    insertScore(raw.game, raw.score, raw.ms).then(function (r) {
+      if (r.saved) {
+        toast(t('auth.pendingSaved').replace('{score}', Number(raw.score).toLocaleString()));
+        document.dispatchEvent(new CustomEvent('mg:signed-in', { detail: { saved: true } }));
+      }
     });
   }
 
@@ -273,6 +302,10 @@
         loadProfile().then(function () {
           paintUser();
           loadBoard();
+          if (user) {
+            savePending();
+            document.dispatchEvent(new CustomEvent('mg:signed-in'));
+          }
           if (event === 'SIGNED_IN' && user) toast(t('auth.welcome'));
         });
       }, 0);

@@ -1,0 +1,13 @@
+{
+  "name": "SUI Surfers · Mystic Games",
+  "short_name": "SUI Surfers",
+  "start_url": "/games/surf/",
+  "scope": "/games/surf/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#3aa0f0",
+  "theme_color": "#3aa0f0",
+  "icons": [
+    { "src": "/assets/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

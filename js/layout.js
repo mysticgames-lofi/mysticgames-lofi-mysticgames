@@ -128,6 +128,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `;
 
+  // Game pages: icons, login dialog and toast only, no header or footer.
+  if (document.body.hasAttribute('data-bare')) {
+    TOP = TOP.slice(0, TOP.indexOf('</svg>') + 6);
+    END = END.slice(END.indexOf('<!-- LOGIN -->'));
+  }
+
   function markCurrent(root) {
     root.querySelectorAll('[data-nav]').forEach(function (a) {
       if (a.getAttribute('data-nav') === page) a.setAttribute('aria-current', 'page');

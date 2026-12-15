@@ -21,8 +21,10 @@
       return '' +
         '<article class="card">' +
           '<div class="thumb">' +
-            '<svg class="scene" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + g.scene + '</svg>' +
-            '<span class="title-art" aria-hidden="true">' + g.art + '</span>' +
+            (g.img
+              ? '<img class="scene" src="' + g.img + '" alt="' + g.title + '" width="1277" height="1232">'
+              : '<svg class="scene" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + g.scene + '</svg>' +
+                '<span class="title-art" aria-hidden="true">' + g.art + '</span>') +
             (live ? '' : '<span class="badge-soon">' + t('common.comingSoon') + '</span>') +
             '<span class="ribbon"><img src="/assets/lofi/head.webp" alt="">' + t('common.original') + '</span>' +
           '</div>' +
@@ -84,7 +86,8 @@
     root.dataset.theme = th;
     if (meta) meta.content = th === 'dark' ? '#0b1328' : '#eaf5ff';
   }
-  document.getElementById('theme-toggle').addEventListener('click', function () {
+  var themeBtn = document.getElementById('theme-toggle');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
     var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
     save('mg-theme', next);
     applyTheme(next);
@@ -134,10 +137,12 @@
     paint();
   }
 
-  document.getElementById('year').textContent = new Date().getFullYear();
+  var yearEl = document.getElementById('year');
+  if (yearEl) yearEl.textContent = new Date().getFullYear();
 
   /* ---------- Snowfall ---------- */
   var canvas = document.getElementById('snow');
+  if (!canvas) { applyLang(lang); return; }
   var ctx = canvas.getContext('2d');
   var flakes = [];
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

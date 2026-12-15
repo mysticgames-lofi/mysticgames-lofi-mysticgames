@@ -184,6 +184,8 @@ header, main, footer { position: relative; z-index: 1; }
 .grid.single .title-art { font-size: 2.4rem; }
 .thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
 .thumb svg.scene { width: 100%; height: 100%; }
+.thumb img.scene { width: 100%; height: 100%; object-fit: cover; object-position: 55% 55%; transition: transform .4s; }
+.card:hover .thumb img.scene { transform: scale(1.04); }
 .thumb .title-art {
   position: absolute; left: 12px; top: 10px; font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; line-height: .95;
   color: #fff; text-shadow: 0 3px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink), 2px 3px 0 var(--ink), -2px 3px 0 var(--ink);
