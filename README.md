@@ -12,7 +12,38 @@ The Sui meme arcade, hosted by **Lofi the Yeti**. Built for **CLAY Hackathon III
 - Light and dark themes
 - English and Indonesian, switchable in the header
 - Works on phone and desktop, no build step
+- 100B MC Explorer badge NFT on Sui testnet for players who find the easter egg in Road to 100B
 - Snowfall, because yetis
+
+## Sui smart contract (testnet)
+
+Road to 100B, our main game, hides a **100B MC** flag on the moon. Players who find it can claim the
+**100B MC Explorer** badge, an NFT on Sui. One badge per wallet, numbered in claim order.
+
+| | |
+|---|---|
+| Network | **Sui Testnet** |
+| Package ID | [`0x1be8eff21ee96cbc7ab651866a6162a558187b0a086dcc3fe3bd98e1df29a2aa`](https://suiscan.xyz/testnet/object/0x1be8eff21ee96cbc7ab651866a6162a558187b0a086dcc3fe3bd98e1df29a2aa) |
+| Registry (shared object) | [`0x23da7516007620ae8959474247f2cd4a7be0e82d9a9d77809952dc72eca07f38`](https://suiscan.xyz/testnet/object/0x23da7516007620ae8959474247f2cd4a7be0e82d9a9d77809952dc72eca07f38) |
+| Module | `mystic_games::badge` |
+| Source | [`move/mystic_games`](move/mystic_games) |
+
+- `claim(registry)` mints a `Badge { name, description, image_url, number }` to the caller and emits `BadgeClaimed`.
+  A second claim from the same wallet aborts with `EAlreadyClaimed`.
+- `setup_display` registers how wallets and explorers show the badge (Display V2).
+- The claim button is on the easter egg screen of Road to 100B. The site connects a Sui wallet
+  (Slush or any wallet-standard wallet) through `js/sui-badge.js` and `js/vendor/sui-kit.js`
+  (bundled from `js/src/sui-kit.src.js` with `@mysten/sui`, `@mysten/wallet-standard` and `@mysten/slush-wallet`).
+- The easter egg is found in the browser, so the contract cannot verify how a player got there.
+  The badge is a fun collectible, not a prize.
+
+Build and test the package:
+
+```bash
+cd move/mystic_games
+sui move test
+sui move build
+```
 
 ## Run locally
 
@@ -42,6 +73,8 @@ js/auth.js          login dialog, leaderboard, MG_AUTH.submitScore()
 js/config.js        Supabase URL and publishable key (public by design)
 js/vendor/          supabase-js browser bundle
 supabase/schema.sql tables, security rules and leaderboard function
+move/mystic_games/  Sui Move package (the 100B badge)
+sui/publish/        one-time page the owner used to publish the package with their own wallet
 assets/             logo and Lofi artwork
 CNAME               custom domain for GitHub Pages
 .github/workflows/  deploys to GitHub Pages on every push to main
