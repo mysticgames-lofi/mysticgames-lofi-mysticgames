@@ -1,0 +1,13 @@
+{
+  "name": "Lofi Speed Obby · Mystic Games",
+  "short_name": "Speed Obby",
+  "start_url": "/games/obby/",
+  "scope": "/games/obby/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#2f86ee",
+  "theme_color": "#2f86ee",
+  "icons": [
+    { "src": "/assets/logo.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ]
+}

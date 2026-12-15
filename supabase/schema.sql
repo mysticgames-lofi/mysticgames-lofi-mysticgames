@@ -84,15 +84,15 @@ create table if not exists public.scores (
   id           bigint generated always as identity primary key,
   user_id      uuid not null default auth.uid()
                references public.profiles (id) on delete cascade,
-  game         text not null check (game in ('surf', 'moon')),
+  game         text not null check (game in ('surf', 'moon', 'obby')),
   score        integer not null check (score between 0 and 10000000),
   duration_ms  integer check (duration_ms between 0 and 86400000),
   created_at   timestamptz not null default now()
 );
 
--- Databases made before Road to 100B: let the scores table take 'moon' too.
+-- Databases made before Road to 100B and Speed Obby: let the scores table take the new games too.
 alter table public.scores drop constraint if exists scores_game_check;
-alter table public.scores add constraint scores_game_check check (game in ('surf', 'moon'));
+alter table public.scores add constraint scores_game_check check (game in ('surf', 'moon', 'obby'));
 
 create index if not exists scores_game_score_idx
   on public.scores (game, score desc, created_at);

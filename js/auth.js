@@ -24,7 +24,8 @@
   var profile = null;
   var period = 'week';
   // The full leaderboard page can switch games (?game=moon opens Road to 100B).
-  var boardGame = /[?&]game=moon\b/.test(location.search) ? 'moon' : GAME;
+  var askedGame = (location.search.match(/[?&]game=(moon|obby)\b/) || [])[1];
+  var boardGame = askedGame || GAME;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {

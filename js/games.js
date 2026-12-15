@@ -28,12 +28,21 @@
       '<path d="M215 60 v-34" stroke="#fff" stroke-width="3"/><rect x="216" y="26" width="34" height="18" fill="' + INK + '"/>' +
       '<text x="233" y="39" fill="#ffd166" font-family="Gluten, sans-serif" font-weight="800" font-size="9" text-anchor="middle">100B</text>' +
       '<rect y="160" width="320" height="40" fill="#c9ccd6"/>' +
-      Y + ' x="40" y="88" width="86" height="76"/>'
+      Y + ' x="40" y="88" width="86" height="76"/>',
+    obby:
+      '<rect width="320" height="200" fill="#8fd3ff"/>' +
+      '<g stroke="' + INK + '" stroke-width="3">' +
+      '<rect x="20" y="150" width="56" height="50" fill="#e9eef5"/><rect x="76" y="132" width="56" height="68" fill="#2fd67b"/>' +
+      '<rect x="132" y="116" width="56" height="84" fill="#2fd67b"/><rect x="188" y="138" width="56" height="62" fill="#ff4d6d"/>' +
+      '<rect x="244" y="100" width="56" height="100" fill="#ffcf40"/></g>' +
+      '<path d="M262 76 h22 l-3 14 h-16z M270 90 h6 v8 h-6z" fill="#ffcf40" stroke="' + INK + '" stroke-width="3"/>' +
+      Y + ' x="136" y="44" width="72" height="66"/>'
   };
 
   window.MG_GAMES = [
     { id: 'surf', title: 'SUI Surfers', art: 'SUI<br>Surfers', scene: scenes.surf, img: '/assets/games/surf.webp', cat: 'arcade', tags: ['tag.runner', 'tag.arcade'], status: 'live', url: '/games/surf/' },
-    { id: 'moon', title: 'Road to 100B', art: 'Road to<br>100B', scene: scenes.moon, img: '/assets/games/moon.webp', cat: 'arcade', tags: ['tag.platformer', 'tag.arcade'], status: 'live', url: '/games/moon/' }
+    { id: 'moon', title: 'Road to 100B', art: 'Road to<br>100B', scene: scenes.moon, img: '/assets/games/moon.webp', cat: 'arcade', tags: ['tag.platformer', 'tag.arcade'], status: 'live', url: '/games/moon/' },
+    { id: 'obby', title: 'Lofi Speed Obby', art: 'Speed<br>Obby', scene: scenes.obby, img: '/assets/games/obby.webp', cat: 'arcade', tags: ['tag.obby', 'tag.platformer'], status: 'live', url: '/games/obby/' }
   ];
 
   /* Sui meme community cabinets. Each open slot shows "Your meme here".

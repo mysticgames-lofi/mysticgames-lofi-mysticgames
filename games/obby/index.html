@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Lofi Speed Obby · Mystic Games</title>
+  <meta name="description" content="Lofi Speed Obby: every step makes Lofi the Yeti faster. Run over giant candle charts, dodge the liquidation lava and collect trophies from Sui City to the moon.">
+  <meta name="theme-color" content="#2f86ee">
+  <meta property="og:title" content="Lofi Speed Obby · Mystic Games">
+  <meta property="og:description" content="Every step makes you faster. Run the candle chart obby with Lofi the Yeti, free in your browser.">
+  <meta property="og:url" content="https://mysticgames.tech/games/obby/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/games/obby.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Speed Obby">
+  <link rel="manifest" href="/games/obby/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/logo.png">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/games/obby/obby.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="obby" data-bare class="obby-page">
+  <script src="/js/layout.js"></script>
+
+  <main class="stage" id="stage">
+    <canvas id="game" aria-label="Lofi Speed Obby game"></canvas>
+
+    <!-- HUD, laid out like a block game on a phone -->
+    <div class="hud" id="hud" hidden>
+      <div class="trophies"><span>🏆</span><b id="hud-trophies">0</b></div>
+
+      <div class="stagebar">
+        <div class="stagebar-track" id="stagebar"></div>
+        <div class="stagebar-you" id="stagebar-you"><span>You</span></div>
+        <div class="stagebar-name" id="hud-stage">STAGE 01</div>
+      </div>
+
+      <div class="side-btns">
+        <button type="button" class="sq-btn" data-panel="teleport"><span class="ico">🌀</span><span data-i18n="obby.teleport">Teleport</span></button>
+        <button type="button" class="sq-btn" data-panel="skins"><span class="ico">🧥</span><span data-i18n="obby.skin">Skin</span></button>
+        <button type="button" class="sq-btn" data-panel="trails"><span class="ico">✨</span><span data-i18n="obby.trails">Trails</span></button>
+        <button type="button" class="sq-btn" data-panel="pets"><span class="ico">🐾</span><span data-i18n="obby.pet">Pet</span></button>
+      </div>
+
+      <div class="speed-card">
+        <small data-i18n="obby.setSpeed">Set Speed</small>
+        <b id="hud-cap">7.0</b>
+        <small class="max"><span data-i18n="obby.max">Max</span>: <span id="hud-max">7.0</span></small>
+        <div class="pm"><button type="button" id="cap-minus" aria-label="Slower">−</button><button type="button" id="cap-plus" aria-label="Faster">+</button></div>
+      </div>
+
+      <div class="zoom">
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      </div>
+
+      <div class="bottom">
+        <div class="speed-num"><b id="hud-speed">0</b> <span data-i18n="obby.speed">Speed</span></div>
+        <div class="levelbar"><i id="hud-levelfill"></i><span class="lv"><span data-i18n="obby.level">Level</span> <b id="hud-level">1</b></span><span class="steps" id="hud-steps">0/10</span></div>
+      </div>
+    </div>
+
+    <div class="corner">
+      <button type="button" class="gear" id="btn-settings" aria-label="Settings">⚙️<span data-i18n="obby.settings">Settings</span></button>
+    </div>
+
+    <!-- Touch: joystick on the left, jump on the right -->
+    <div class="joy" id="joy" hidden><div class="joy-knob" id="joy-knob"></div></div>
+    <button type="button" class="jump-btn" id="jump-btn" hidden aria-label="Jump">⌃</button>
+
+    <div class="banner" id="banner" aria-live="polite"></div>
+    <div class="levelup" id="levelup"></div>
+
+    <!-- Start -->
+    <section class="screen screen-start" id="screen-start">
+      <div class="menu-top">
+        <a class="pill" href="/games/">← <span data-i18n="surf.back">Arcade</span></a>
+        <div class="lang lang-mini" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+      </div>
+      <div class="start-card">
+        <h1 class="logo">Lofi <span>Speed</span> Obby</h1>
+        <p class="tagline" data-i18n="obby.tagline">Every step makes you faster. Run the candle charts, dodge the liquidation lava, grab the trophies.</p>
+        <div class="start-stats">
+          <div><b id="start-speed">0</b><small data-i18n="obby.speed">Speed</small></div>
+          <div><b id="start-trophies">0</b><small>🏆</small></div>
+          <div><b id="start-level">1</b><small data-i18n="obby.level">Level</small></div>
+        </div>
+        <button type="button" class="big-btn" id="btn-play">▶ <span data-i18n="obby.play">Play</span></button>
+        <p class="keys" data-i18n="obby.keys">Computer: WASD or arrows to run · Space to jump · drag or Q/E to turn the camera · wheel to zoom</p>
+      </div>
+    </section>
+
+    <!-- Panels: teleport, skins, trails, pets, settings -->
+    <section class="screen screen-dim" id="screen-panel" hidden>
+      <div class="panel">
+        <button type="button" class="close" id="panel-close" aria-label="Close">✕</button>
+        <h2 id="panel-title">Teleport</h2>
+        <p class="panel-note" id="panel-note"></p>
+        <div class="panel-grid" id="panel-grid"></div>
+      </div>
+    </section>
+
+    <section class="screen screen-rotate" id="screen-rotate" hidden>
+      <div class="rotate-icon">📱</div>
+      <p data-i18n="moon.rotate">Turn your phone sideways to play</p>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+  <script type="module" src="/games/obby/game.js"></script>
+</body>
+</html>
