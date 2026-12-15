@@ -1,15 +1,17 @@
 # Mystic Games
 
-A community arcade of mini-games starring **Lofi the Yeti**, built on Sui for **CLAY Hackathon III**.
+The Sui meme arcade, hosted by **Lofi the Yeti**. Built for **CLAY Hackathon III**.
 
 🌐 **Live:** https://mysticgames.tech
 
 ## Features
 
-- Game collection with filters (Arcade, Adventure, Simulation)
+- Lofi Originals plus open cabinets for Sui meme community games
+- Play free without an account; log in (Google or email link) only to join the leaderboard
+- Daily, weekly and all-time leaderboard backed by Supabase
 - Light and dark themes
 - English and Indonesian, switchable in the header
-- Works on phone and desktop, no build step and no dependencies
+- Works on phone and desktop, no build step
 - Snowfall, because yetis
 
 ## Run locally
@@ -29,12 +31,30 @@ index.html          page layout
 css/style.css       styles, light/dark theme variables
 js/i18n.js          all text, English and Indonesian
 js/games.js         the game list and card artwork
-js/app.js           cards, filters, language, theme, snowfall
-assets/             logo and Lofi artwork (SVG)
+js/app.js           cards, language, theme, parallax, snowfall
+js/auth.js          login dialog, leaderboard, MG_AUTH.submitScore()
+js/config.js        Supabase URL and publishable key (public by design)
+js/vendor/          supabase-js browser bundle
+supabase/schema.sql tables, security rules and leaderboard function
+assets/             logo and Lofi artwork
 games/              one folder per playable game (see games/README.md)
 CNAME               custom domain for GitHub Pages
 .github/workflows/  deploys to GitHub Pages on every push to main
 ```
+
+## Login and leaderboard
+
+1. In Supabase, open **SQL Editor**, paste `supabase/schema.sql` and run it.
+2. Under **Authentication → URL Configuration**, set the Site URL to `https://mysticgames.tech` and add `https://mysticgames.tech/**` as a redirect URL.
+3. Email links work out of the box. For Google, enable the Google provider in Supabase, then set `google: true` in `js/config.js`.
+
+A game saves a score with:
+
+```js
+MG_AUTH.submitScore('surf', score, durationMs).then(function (r) { /* r.saved */ });
+```
+
+Guests get the login dialog instead. Scores can only be added by their owner, never edited, and at most one every 5 seconds.
 
 ## Deploy
 

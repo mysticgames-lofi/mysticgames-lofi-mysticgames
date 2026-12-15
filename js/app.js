@@ -69,6 +69,7 @@
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
     renderGames();
+    document.dispatchEvent(new CustomEvent('mg:lang', { detail: lang }));
   }
   document.querySelectorAll('[data-lang]').forEach(function (b) {
     b.addEventListener('click', function () { save('mg-lang', b.dataset.lang); applyLang(b.dataset.lang); });
@@ -100,8 +101,12 @@
     if (e.target.closest('[data-soon]')) showToast(t('toast.soon'));
     else if (e.target.closest('[data-claim]')) showToast(t('toast.claim'));
     else if (e.target.closest('.soon-link')) showToast(t('toast.tg'));
-    else if (e.target.closest('.btn-wallet')) showToast(t('toast.wallet'));
+    else if (e.target.closest('[data-wallet-soon]')) showToast(t('toast.wallet'));
   });
+
+  // Shared with auth.js
+  window.MG_T = t;
+  window.MG_TOAST = showToast;
   /* ---------- Hero parallax ---------- */
   var heroArt = document.getElementById('hero-art');
   if (heroArt && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

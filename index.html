@@ -40,6 +40,9 @@
       <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.8 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5z"/></symbol>
       <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></g></symbol>
       <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M21 14.5A9 9 0 0 1 9.5 3a.6.6 0 0 0-.8-.7A10 10 0 1 0 21.7 15.3a.6.6 0 0 0-.7-.8z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-8 2.5-8 5.5V21a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-3-3.6-5.5-8-5.5z"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 7.2L20 6H4zm0 2.3L4 8.3V18h16V8.3z"/></symbol>
+      <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></symbol>
       <symbol id="i-wallet" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h12A1.5 1.5 0 0 1 19 5.5V7h.5A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-14A2.5 2.5 0 0 1 3 17.5zM5.5 6a.5.5 0 0 0 0 1H17V6zM16 12.5a1.5 1.5 0 1 0 0 3h3v-3z"/></symbol>
     </defs>
   </svg>
@@ -53,6 +56,7 @@
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#games" data-i18n="nav.games">Lofi Originals</a>
+      <a href="#ranking" data-i18n="nav.ranking">Leaderboard</a>
       <a href="#memes" data-i18n="nav.memes">Meme Arcade</a>
       <a href="#about" data-i18n="nav.about">About</a>
       <a href="#roadmap" data-i18n="nav.roadmap">Roadmap</a>
@@ -66,8 +70,8 @@
         <svg class="when-light"><use href="#i-moon"/></svg>
         <svg class="when-dark"><use href="#i-sun"/></svg>
       </button>
-      <button type="button" class="btn btn-wallet" aria-disabled="true" title="Coming soon">
-        <svg><use href="#i-wallet"/></svg><span data-i18n="nav.wallet">Connect Wallet</span><small data-i18n="common.soon">Soon</small>
+      <button type="button" class="btn btn-login" id="login-btn" data-auth-open>
+        <span class="who"><svg><use href="#i-user"/></svg></span><span class="label" data-i18n="auth.login">Log in</span>
       </button>
     </div>
   </header>
@@ -105,6 +109,43 @@
         </div>
       </div>
       <div class="grid" id="game-grid"></div>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section class="section" id="ranking">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="rank.eyebrow">Leaderboard</p>
+          <h2 data-i18n="rank.title">Top yetis</h2>
+          <p class="section-lead" data-i18n="rank.lead">Every game is free to play, no account needed. Log in only when you want your score on the board.</p>
+        </div>
+      </div>
+      <div class="rank-wrap">
+      <div class="board">
+        <div class="board-bar">
+          <span class="board-game"><img src="assets/lofi/head.webp" alt="" width="200" height="200">SUI Surfers</span>
+          <div class="tabs" role="tablist" aria-label="Period">
+            <button type="button" role="tab" data-period="day" aria-selected="false" data-i18n="rank.day">Today</button>
+            <button type="button" role="tab" data-period="week" aria-selected="true" data-i18n="rank.week">This week</button>
+            <button type="button" role="tab" data-period="all" aria-selected="false" data-i18n="rank.all">All time</button>
+          </div>
+        </div>
+        <ol class="board-list" id="rank-list" aria-live="polite"></ol>
+        <div class="board-foot">
+          <p id="rank-me" data-i18n="rank.guest">You are playing as a guest. Scores stay on this device.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="rank-login" data-auth-open data-i18n="rank.join">Log in to rank</button>
+        </div>
+      </div>
+      <aside class="rank-how">
+        <img src="assets/lofi/agent.webp" alt="" width="900" height="900" loading="lazy">
+        <h3 data-i18n="rank.howTitle">How to get on the board</h3>
+        <ol>
+          <li><b>1</b><span data-i18n="rank.how1">Play any game for free. No account, no wallet.</span></li>
+          <li><b>2</b><span data-i18n="rank.how2">Log in with Google or an email link when you want to keep a score.</span></li>
+          <li><b>3</b><span data-i18n="rank.how3">Pick a name and climb the daily, weekly and all-time boards.</span></li>
+        </ol>
+      </aside>
+      </div>
     </section>
 
     <!-- MEET THE HOST -->
@@ -206,10 +247,49 @@
     <p class="copy">© <span id="year">2026</span> Mystic Games · <span data-i18n="footer.made">Built by</span> <a href="https://x.com/starsdefi" target="_blank" rel="noopener">@starsdefi</a></p>
   </footer>
 
+  <!-- LOGIN -->
+  <dialog class="auth" id="auth-dialog" aria-labelledby="auth-title">
+    <button type="button" class="auth-close" data-auth-close aria-label="Close">×</button>
+    <div class="auth-out">
+      <img class="auth-yeti" src="assets/lofi/head.webp" alt="" width="200" height="200">
+      <h2 id="auth-title" data-i18n="auth.title">Join the leaderboard</h2>
+      <p class="auth-sub" data-i18n="auth.sub">Games are free to play without an account. Log in to save your scores and climb the ranks.</p>
+      <p class="auth-reason" id="auth-reason" hidden></p>
+      <button type="button" class="auth-btn" id="auth-google"><svg><use href="#i-google"/></svg><span data-i18n="auth.google">Continue with Google</span></button>
+      <div class="auth-or"><span data-i18n="auth.or">or</span></div>
+      <form class="auth-email" id="auth-email">
+        <label for="auth-email-input" class="sr-only" data-i18n="auth.emailLabel">Email</label>
+        <input id="auth-email-input" type="email" required autocomplete="email" placeholder="you@email.com">
+        <button type="submit" class="auth-btn primary"><svg><use href="#i-mail"/></svg><span data-i18n="auth.emailBtn">Email me a login link</span></button>
+      </form>
+      <p class="auth-msg" id="auth-msg" role="status"></p>
+      <button type="button" class="auth-btn" aria-disabled="true" data-wallet-soon><svg><use href="#i-wallet"/></svg><span data-i18n="auth.wallet">Sui wallet</span><small data-i18n="common.soon">Soon</small></button>
+      <p class="auth-fine" data-i18n="auth.fine">No password. We only use your email to log you in.</p>
+    </div>
+    <div class="auth-in" hidden>
+      <img class="auth-avatar" id="auth-avatar" src="assets/lofi/head.webp" alt="" width="200" height="200">
+      <h2 data-i18n="auth.hi">You're on the board</h2>
+      <p class="auth-sub"><span data-i18n="auth.as">Logged in as</span> <b id="auth-email-show"></b></p>
+      <form class="auth-name" id="auth-name">
+        <label for="auth-name-input" data-i18n="auth.nameLabel">Leaderboard name</label>
+        <div class="auth-row">
+          <input id="auth-name-input" type="text" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" spellcheck="false">
+          <button type="submit" class="auth-btn primary" data-i18n="auth.save">Save</button>
+        </div>
+        <p class="auth-hint" data-i18n="auth.nameHint">3–20 letters, numbers or _</p>
+      </form>
+      <p class="auth-msg" id="auth-name-msg" role="status"></p>
+      <button type="button" class="auth-btn" id="auth-logout" data-i18n="auth.logout">Log out</button>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/i18n.js"></script>
   <script src="js/games.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/vendor/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
 </body>
 </html>
