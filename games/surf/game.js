@@ -538,25 +538,73 @@ bubble.visible = false;
 tilt.add(bubble);
 
 /* Spray particles ------------------------------------------------------ */
-const SPRAY = 140;
+const SPRAY = 280;
 const sprayGeo = new THREE.BufferGeometry();
 const sprayPos = new Float32Array(SPRAY * 3);
 const sprayVel = new Float32Array(SPRAY * 3);
 const sprayLife = new Float32Array(SPRAY);
 sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
-const sprayMat = new THREE.PointsMaterial({ size: .22, map: dotTex, transparent: true, depthWrite: false, color: 0xffffff });
+const sprayMat = new THREE.PointsMaterial({ size: .26, map: dotTex, transparent: true, depthWrite: false, color: 0xffffff });
 const spray = new THREE.Points(sprayGeo, sprayMat);
 spray.frustumCulled = false;
 scene.add(spray);
 let sprayNext = 0;
-function emitSpray(x, y, z, n, power) {
+// side: -1 or 1 throws the water to that side (a carve), 0 sprays all round
+function emitSpray(x, y, z, n, power, side = 0, len = .6) {
   for (let i = 0; i < n; i++) {
     const k = sprayNext; sprayNext = (sprayNext + 1) % SPRAY;
-    sprayPos[k * 3] = x + rand(-.5, .5); sprayPos[k * 3 + 1] = y; sprayPos[k * 3 + 2] = z + rand(0, .6);
-    sprayVel[k * 3] = rand(-2, 2) * power; sprayVel[k * 3 + 1] = rand(1.5, 4) * power; sprayVel[k * 3 + 2] = rand(2, 5);
+    sprayPos[k * 3] = x + rand(-.5, .5); sprayPos[k * 3 + 1] = y; sprayPos[k * 3 + 2] = z + rand(-len, .6);
+    sprayVel[k * 3] = (side ? side * rand(2, 6) : rand(-2, 2)) * power; sprayVel[k * 3 + 1] = rand(1.5, 4) * power; sprayVel[k * 3 + 2] = rand(2, 5);
     sprayLife[k] = rand(.35, .7);
   }
 }
+// A fan of water thrown off the board edge: drawn once, shown as sprites.
+const splashTex = canvasTex(256, 192, (g, w, h) => {
+  const ox = 20, oy = h - 10;                    // the board edge, bottom left
+  for (let i = 0; i < 70; i++) {
+    const a = rand(-.15, 1.25), r = rand(40, 230);
+    const x = ox + Math.cos(a) * r, y = oy - Math.sin(a) * r * .75;
+    const sz = rand(2, 7) * (1.2 - r / 260);
+    g.fillStyle = `rgba(255,255,255,${rand(.55, .95)})`;
+    g.beginPath(); g.ellipse(x, y, sz * 1.6, sz, -a, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(235,248,255,.75)'; g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const a = rand(.1, 1.1), r0 = rand(10, 50), r1 = r0 + rand(50, 140);
+    g.lineWidth = rand(3, 8);
+    g.beginPath(); g.moveTo(ox + Math.cos(a) * r0, oy - Math.sin(a) * r0 * .75); g.lineTo(ox + Math.cos(a) * r1, oy - Math.sin(a) * r1 * .75); g.stroke();
+  }
+});
+// Plane that grows from its bottom-left corner (the board edge).
+const splashGeo = new THREE.PlaneGeometry(1, 1).translate(.5, .5, 0);
+const splashes = [0, 1, 2].map(() => {
+  const sp = new THREE.Mesh(splashGeo, new THREE.MeshBasicMaterial({ map: splashTex, transparent: true, depthWrite: false, opacity: 0, side: 2 }));
+  sp.userData = { life: 0, side: 1 };
+  sp.visible = false;
+  scene.add(sp);
+  return sp;
+});
+let splashNext = 0;
+function showSplash(x, z, side, size) {
+  const sp = splashes[splashNext]; splashNext = (splashNext + 1) % splashes.length;
+  sp.userData.life = 1; sp.userData.side = side; sp.userData.size = size;
+  sp.position.set(x, .05, z);
+  sp.visible = true;
+}
+function updateSplashes(dt, dz) {
+  splashes.forEach((sp) => {
+    const u = sp.userData;
+    if (u.life <= 0) { sp.visible = false; return; }
+    u.life -= dt * 2.2;
+    const grow = 1 - u.life;                      // 0 -> 1
+    const sz = u.size * (.55 + grow * .7);
+    sp.scale.set(u.side * sz * 1.33, sz, 1);
+    sp.rotation.x = -.35;                         // lean toward the camera like a thrown sheet
+    sp.position.z += dz * .2;
+    sp.material.opacity = Math.min(1, u.life * 2.2);
+  });
+}
+
 function updateSpray(dt) {
   for (let k = 0; k < SPRAY; k++) {
     if (sprayLife[k] <= 0) { sprayPos[k * 3 + 1] = -50; continue; }
@@ -697,10 +745,18 @@ function spawnRow(z, frozen, lv) {
 /* ------------------------------------------------------------------ */
 /* Input: swipe, drag, keys                                             */
 /* ------------------------------------------------------------------ */
+// Turning on the water throws a sheet of spray out the far side of the board.
+function carve(side) {
+  if (st.y > .05) return;
+  emitSpray(st.x + side * .35, .15, -.2, 30, 1.1, side, 1.4);
+  showSplash(st.x + side * .3, -.3, side, 1.5);
+  emitSpray(st.x, .12, .4, 10, .7);
+}
+
 function move(dir) {
   if (st.mode !== 'playing') return;
-  if (dir === 'left' && st.lane > 0) { st.lane--; st.lean = 1; sfx.lane(); }
-  else if (dir === 'right' && st.lane < 2) { st.lane++; st.lean = -1; sfx.lane(); }
+  if (dir === 'left' && st.lane > 0) { st.lane--; st.lean = 1; sfx.lane(); carve(1); }
+  else if (dir === 'right' && st.lane < 2) { st.lane++; st.lean = -1; sfx.lane(); carve(-1); }
   else if (dir === 'up') {
     if (st.y <= .001) { st.vy = 8.2; st.jumps = 1; st.duck = 0; sfx.jump(); emitSpray(st.x, .2, .3, 14, 1); }
     else if (st.jumps < 2) { st.vy = 7; st.jumps = 2; st.flip = 1; sfx.jump(); }
@@ -996,7 +1052,7 @@ function frame(now) {
   st.x += st.vx * dt;
   if (st.y > 0 || st.vy > 0) {
     st.vy -= GRAVITY * dt; st.y += st.vy * dt;
-    if (st.y <= 0) { st.y = 0; st.vy = 0; st.jumps = 0; st.flip = 0; if (moving) { emitSpray(st.x, .15, .3, 18, 1.1); } }
+    if (st.y <= 0) { st.y = 0; st.vy = 0; st.jumps = 0; st.flip = 0; if (moving) { emitSpray(st.x - .3, .15, .2, 16, 1.2, -1, 1.2); emitSpray(st.x + .3, .15, .2, 16, 1.2, 1, 1.2); showSplash(st.x - .3, -.2, -1, 1.1); showSplash(st.x + .3, -.2, 1, 1.1); } }
   }
   if (st.duck > 0) st.duck -= dt;
   if (st.hurt > 0) st.hurt -= dt;
@@ -1118,6 +1174,7 @@ function frame(now) {
   }
 
   updateSpray(dt);
+  updateSplashes(dt, playing || dying ? dz : 0);
   // Snowflakes drift down around the camera
   if (f > .01) {
     for (let i = 0; i < FLAKES; i++) {
@@ -1174,4 +1231,4 @@ document.addEventListener('mg:lang', () => renderHud(true));
 requestAnimationFrame((n) => { last = n; frame(n); });
 
 // For automated checks.
-window.__surf = { st, move, start, obstacles, coins };
+window.__surf = { st, move, start, obstacles, coins, splashes };
