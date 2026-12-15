@@ -1651,6 +1651,7 @@ document.addEventListener('mg:signed-in', (e) => {
   if (e.detail && e.detail.saved) { saveBtn.hidden = true; saveMsg.textContent = T('surf.saved'); lastRun.score = 0; }
 });
 
+$('btn-badge').addEventListener('click', () => { if (window.MG_BADGE) window.MG_BADGE.open(); });
 $('btn-next').addEventListener('click', () => { stageEl.classList.remove('egg'); if (nextAction) nextAction(); });
 $('btn-levels').addEventListener('click', () => { stageEl.classList.remove('egg'); toMenu(); });
 

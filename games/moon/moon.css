@@ -187,3 +187,13 @@ body.moon-page {
 .screen-rotate { z-index: 20; background: #1b2a5c; gap: 14px; font-weight: 900; font-size: 1.2rem; text-align: center; }
 .rotate-icon { font-size: 4rem; animation: moon-rotate 1.8s ease-in-out infinite; }
 @keyframes moon-rotate { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* Claim the Sui badge, only on the easter egg screen */
+.badge-btn { display: none; }
+.stage.egg .badge-btn {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; width: 100%;
+  border: 3px solid #1b1f2e; border-radius: 14px; padding: 10px 12px; cursor: pointer;
+  background: linear-gradient(180deg, #ffe28a, #f0a020); color: #1b1f2e; font: 900 1rem var(--font-body); box-shadow: 0 5px 0 #1b1f2e;
+}
+.stage.egg .badge-btn small { font-size: .7rem; background: #1b1f2e; color: #9fd8ff; border-radius: 6px; padding: 1px 6px; }
+.stage.egg .badge-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1b1f2e; }

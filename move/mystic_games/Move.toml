@@ -1,0 +1,6 @@
+[package]
+name = "mystic_games"
+edition = "2024"
+
+[addresses]
+mystic_games = "0x0"

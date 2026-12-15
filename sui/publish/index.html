@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Publish the contract · Mystic Games</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0b1328; color: #eaf2ff; }
+    main { max-width: 560px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 14px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .card { background: #141f3f; border: 1px solid #2b3a6b; border-radius: 14px; padding: 14px; display: grid; gap: 8px; }
+    .card h2 { margin: 0; font-size: 1.05rem; }
+    button { font: 700 1rem system-ui; padding: 11px 14px; border-radius: 10px; border: 0; background: #5aa8ff; color: #0b1328; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    .w { display: flex; align-items: center; gap: 8px; background: #eaf2ff; }
+    .w img { width: 22px; height: 22px; border-radius: 6px; }
+    code, pre { background: #0b1328; border-radius: 8px; padding: 2px 6px; word-break: break-all; }
+    pre { padding: 10px; white-space: pre-wrap; margin: 0; }
+    .muted { color: #9fb0d8; font-size: .9rem; margin: 0; }
+    .ok { color: #7ee0a1; } .err { color: #ff8fa3; }
+    a { color: #8fd0ff; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Publish the Mystic Games contract</h1>
+  <p class="muted">One-time tool for the project owner. Network: <b>Sui Testnet</b>. Your wallet pays the gas with free testnet SUI. Your keys never leave your wallet.</p>
+
+  <section class="card">
+    <h2>1 · Connect a wallet</h2>
+    <p class="muted">Switch your wallet to <b>Testnet</b> first.</p>
+    <div id="wallets"></div>
+    <p id="acc" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>2 · Publish the package</h2>
+    <p class="muted">Publishes <code>mystic_games::badge</code> (build <code id="digest">…</code>).</p>
+    <p class="muted">Publishing needs about <b>1.06 SUI</b> of gas, and the wallet must hold at least <b>1.1 SUI</b> (testnet). Ask the faucet twice if you only have 1 SUI.</p>
+    <button id="publish" disabled>Publish to Sui Testnet</button>
+    <p id="pubOut" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>3 · Set up how wallets show the badge</h2>
+    <button id="display" disabled>Set up badge display</button>
+    <p id="dispOut" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>4 · Send these to the developer</h2>
+    <pre id="result">Nothing yet.</pre>
+  </section>
+</main>
+<script type="module">
+  import * as kit from '/js/vendor/sui-kit.js';
+  const $ = (id) => document.getElementById(id);
+  const saved = JSON.parse(localStorage.getItem('mg-sui-publish') || '{}');
+  let compiled = null;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  fetch('/sui/publish/package.json').then((r) => r.json()).then((j) => {
+    compiled = j;
+    $('digest').textContent = (j.digest || []).slice(0, 4).map((b) => b.toString(16).padStart(2, '0')).join('') || 'ready';
+  }).catch(() => { $('digest').textContent = 'missing'; });
+
+  function show() {
+    $('result').textContent = saved.packageId
+      ? 'Network: testnet\npackageId: ' + saved.packageId + '\nregistryId: ' + saved.registryId + '\nadminCapId: ' + saved.adminCapId +
+        '\npublishTx: ' + saved.digest + (saved.displayTx ? '\ndisplayTx: ' + saved.displayTx : '')
+      : 'Nothing yet.';
+    if (saved.packageId) $('pubOut').innerHTML = '<span class="ok">Published ✅</span> <a target="_blank" rel="noopener" href="' + kit.explorer.object(saved.packageId) + '">View package on Suiscan ↗</a>';
+    if (saved.displayTx) $('dispOut').innerHTML = '<span class="ok">Done ✅</span>';
+    const on = !!kit.current();
+    $('publish').disabled = !on || !!saved.packageId;
+    $('display').disabled = !on || !saved.packageId || !!saved.displayTx;
+  }
+  function err(el, e) { el.innerHTML = '<span class="err">' + esc((e && e.message) || e) + '</span>'; }
+
+  function listWallets() {
+    const ws = kit.wallets();
+    $('wallets').innerHTML = ws.length ? '' : '<p class="muted">No Sui wallet found.</p>';
+    ws.forEach((w) => {
+      const b = document.createElement('button');
+      b.className = 'w';
+      b.innerHTML = (w.icon ? '<img src="' + esc(w.icon) + '" alt="">' : '') + esc(w.name);
+      b.onclick = async () => {
+        try {
+          const a = await kit.connect(w);
+          let bal = '?';
+          try { bal = (await kit.balance()).toFixed(3); } catch (e) {}
+          $('acc').innerHTML = 'Connected: <code>' + esc(a.address) + '</code> · ' + bal + ' SUI (testnet)' +
+            (+bal < 1.1 ? '<br>Get free testnet SUI: <a target="_blank" rel="noopener" href="https://faucet.sui.io/?address=' + esc(a.address) + '">faucet.sui.io</a>' : '');
+          show();
+        } catch (e) { err($('acc'), e); }
+      };
+      $('wallets').appendChild(b);
+    });
+  }
+  listWallets();
+  kit.onWalletsChange(listWallets);
+
+  $('publish').onclick = async () => {
+    if (!compiled) return err($('pubOut'), 'Build file missing');
+    $('pubOut').textContent = 'Approve in your wallet…';
+    try {
+      const r = await kit.publish(compiled);
+      Object.assign(saved, { packageId: r.packageId, registryId: r.registryId, adminCapId: r.adminCapId, digest: r.digest });
+      localStorage.setItem('mg-sui-publish', JSON.stringify(saved));
+      show();
+    } catch (e) { err($('pubOut'), e); }
+  };
+  $('display').onclick = async () => {
+    $('dispOut').textContent = 'Approve in your wallet…';
+    try {
+      const r = await kit.setupDisplay({ packageId: saved.packageId }, saved.adminCapId);
+      saved.displayTx = r.digest;
+      localStorage.setItem('mg-sui-publish', JSON.stringify(saved));
+      show();
+    } catch (e) { err($('dispOut'), e); }
+  };
+  show();
+</script>
+</body>
+</html>
