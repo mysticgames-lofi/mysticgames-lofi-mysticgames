@@ -27,7 +27,13 @@ python3 -m http.server 8000
 ## Structure
 
 ```
-index.html          page layout
+index.html          home page
+games/              Lofi Originals page, plus one folder per playable game
+leaderboard/        leaderboard page
+memes/              Meme Arcade page
+about/              about page and the Lofi gallery
+roadmap/            roadmap page
+js/layout.js        shared header, footer, mobile tab bar and login dialog
 css/style.css       styles, light/dark theme variables
 js/i18n.js          all text, English and Indonesian
 js/games.js         the game list and card artwork
@@ -37,7 +43,6 @@ js/config.js        Supabase URL and publishable key (public by design)
 js/vendor/          supabase-js browser bundle
 supabase/schema.sql tables, security rules and leaderboard function
 assets/             logo and Lofi artwork
-games/              one folder per playable game (see games/README.md)
 CNAME               custom domain for GitHub Pages
 .github/workflows/  deploys to GitHub Pages on every push to main
 ```

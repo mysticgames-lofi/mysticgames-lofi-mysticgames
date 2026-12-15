@@ -1,4 +1,5 @@
 (function () {
+  if (window.MG_LAYOUT) window.MG_LAYOUT.finish();
   var root = document.documentElement;
   var dict = window.MG_I18N;
   var games = window.MG_GAMES;
@@ -13,6 +14,8 @@
   var grid = document.getElementById('game-grid');
 
   function renderGames() {
+    renderMemes();
+    if (!grid) return;
     grid.innerHTML = games.map(function (g) {
       var live = g.status === 'live' && g.url;
       return '' +
@@ -21,7 +24,7 @@
             '<svg class="scene" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + g.scene + '</svg>' +
             '<span class="title-art" aria-hidden="true">' + g.art + '</span>' +
             (live ? '' : '<span class="badge-soon">' + t('common.comingSoon') + '</span>') +
-            '<span class="ribbon"><img src="assets/lofi/head.webp" alt="">' + t('common.original') + '</span>' +
+            '<span class="ribbon"><img src="/assets/lofi/head.webp" alt="">' + t('common.original') + '</span>' +
           '</div>' +
           '<div class="card-body">' +
             '<h3>' + g.title + '</h3>' +
@@ -36,12 +39,12 @@
         '</article>';
     }).join('');
     grid.classList.toggle('single', games.length === 1);
-    renderMemes();
   }
 
   /* ---------- Meme cabinets ---------- */
   var memeGrid = document.getElementById('meme-grid');
   function renderMemes() {
+    if (!memeGrid) return;
     memeGrid.innerHTML = (window.MG_MEMES || []).map(function (m, i) {
       if (m.slot) {
         return '' +

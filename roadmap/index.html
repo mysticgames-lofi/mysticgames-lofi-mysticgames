@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap · Mystic Games</title>
+  <meta name="description" content="Where Mystic Games is heading.">
+  <meta name="theme-color" content="#eaf5ff">
+  <meta property="og:title" content="Roadmap · Mystic Games">
+  <meta property="og:description" content="The Sui meme arcade, hosted by Lofi the Yeti.">
+  <meta property="og:url" content="https://mysticgames.tech/roadmap/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Apply saved theme and language before paint to avoid a flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="roadmap">
+  <script src="/js/layout.js"></script>
+
+  <main id="top">
+    <section class="section" id="roadmap">
+      <p class="eyebrow" data-i18n="road.eyebrow">Roadmap</p>
+      <h1 class="page-title" data-i18n="road.title">Where the yeti is heading</h1>
+      <ol class="roadmap">
+        <li class="done"><span class="dot"></span><div><h3 data-i18n="road.s1t">Phase 1 · The arcade</h3><p data-i18n="road.s1p">Launch mysticgames.tech: game collection, light and dark themes, English and Indonesian.</p></div></li>
+        <li class="now"><span class="dot"></span><div><h3 data-i18n="road.s2t">Phase 2 · First game</h3><p data-i18n="road.s2p">Ship the first playable Lofi mini-game for CLAY Hackathon III.</p></div></li>
+        <li><span class="dot"></span><div><h3 data-i18n="road.s3t">Phase 3 · Sui on-chain</h3><p data-i18n="road.s3p">Connect a Sui wallet, save high scores on-chain and climb the leaderboard.</p></div></li>
+        <li><span class="dot"></span><div><h3 data-i18n="road.s4t">Phase 4 · More games</h3><p data-i18n="road.s4p">Add the rest of the collection, one hackathon at a time.</p></div></li>
+      </ol>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

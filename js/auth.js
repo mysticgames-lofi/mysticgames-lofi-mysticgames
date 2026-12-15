@@ -31,7 +31,7 @@
     });
   }
   function safeImg(url) {
-    return typeof url === 'string' && /^https:\/\//.test(url) ? url : 'assets/lofi/head.webp';
+    return typeof url === 'string' && /^https:\/\//.test(url) ? url : '/assets/lofi/head.webp';
   }
   function redirectUrl() { return location.origin + location.pathname; }
 
@@ -78,17 +78,21 @@
       $('auth-avatar').src = safeImg(profile && profile.avatar_url);
       $('auth-avatar').referrerPolicy = 'no-referrer';
       if (profile) $('auth-name-input').value = profile.username;
-      $('rank-me').removeAttribute('data-i18n');
-      $('rank-me').textContent = t('rank.playingAs') + ' ' + name;
-      $('rank-login').hidden = true;
+      if ($('rank-me')) {
+        $('rank-me').removeAttribute('data-i18n');
+        $('rank-me').textContent = t('rank.playingAs') + ' ' + name;
+        $('rank-login').hidden = true;
+      }
     } else {
       who.innerHTML = '<svg><use href="#i-user"/></svg>';
       label.setAttribute('data-i18n', 'auth.login');
       label.textContent = t('auth.login');
       btn.classList.remove('in');
-      $('rank-me').setAttribute('data-i18n', 'rank.guest');
-      $('rank-me').textContent = t('rank.guest');
-      $('rank-login').hidden = false;
+      if ($('rank-me')) {
+        $('rank-me').setAttribute('data-i18n', 'rank.guest');
+        $('rank-me').textContent = t('rank.guest');
+        $('rank-login').hidden = false;
+      }
     }
   }
 
@@ -175,11 +179,39 @@
   var list = $('rank-list');
   var medals = ['🥇', '🥈', '🥉'];
 
+  var mini = $('rank-mini');
+
+  function rowHtml(r, me) {
+    var top = r.rank <= 3;
+    return '<li class="board-row' + (top ? ' top' : '') + (me && r.username === me ? ' me' : '') + '">' +
+      '<span class="pos">' + (top ? medals[r.rank - 1] : '#' + r.rank) + '</span>' +
+      '<img class="ava" src="' + esc(safeImg(r.avatar_url)) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
+      '<span class="name">' + esc(r.username) + '</span>' +
+      '<span class="pts">' + Number(r.score).toLocaleString() + '</span>' +
+    '</li>';
+  }
+
+  function loadMini() {
+    if (!mini) return;
+    if (!sb) { mini.innerHTML = '<li class="mini-empty">' + esc(t('rank.offline')) + '</li>'; return; }
+    sb.rpc('get_leaderboard', { p_game: GAME, p_period: 'all', p_limit: 3 })
+      .then(function (res) {
+        var rows = (!res.error && res.data) || [];
+        var me = profile && profile.username;
+        mini.innerHTML = rows.length
+          ? rows.map(function (r) { return rowHtml(r, me); }).join('')
+          : '<li class="mini-empty"><img src="/assets/lofi/head.webp" alt="" width="200" height="200"><span>' + esc(t(res.error ? 'rank.offline' : 'home.rankEmpty')) + '</span></li>';
+      })
+      .catch(function () { mini.innerHTML = '<li class="mini-empty">' + esc(t('rank.offline')) + '</li>'; });
+  }
+
   function boardMessage(key) {
-    list.innerHTML = '<li class="board-empty"><img src="assets/lofi/head.webp" alt="" width="200" height="200"><p>' + esc(t(key)) + '</p></li>';
+    list.innerHTML = '<li class="board-empty"><img src="/assets/lofi/head.webp" alt="" width="200" height="200"><p>' + esc(t(key)) + '</p></li>';
   }
 
   function loadBoard() {
+    loadMini();
+    if (!list) return;
     document.querySelectorAll('[data-period]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.dataset.period === period));
     });
@@ -193,15 +225,7 @@
         var rows = res.data || [];
         if (!rows.length) return boardMessage('rank.empty');
         var me = profile && profile.username;
-        list.innerHTML = rows.map(function (r) {
-          var top = r.rank <= 3;
-          return '<li class="board-row' + (top ? ' top' : '') + (me && r.username === me ? ' me' : '') + '">' +
-            '<span class="pos">' + (top ? medals[r.rank - 1] : '#' + r.rank) + '</span>' +
-            '<img class="ava" src="' + esc(safeImg(r.avatar_url)) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' +
-            '<span class="name">' + esc(r.username) + '</span>' +
-            '<span class="pts">' + Number(r.score).toLocaleString() + '</span>' +
-          '</li>';
-        }).join('');
+        list.innerHTML = rows.map(function (r) { return rowHtml(r, me); }).join('');
       })
       .catch(function () { if (asked === period) boardMessage('rank.offline'); });
   }

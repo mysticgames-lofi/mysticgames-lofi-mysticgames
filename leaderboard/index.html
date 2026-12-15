@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard · Mystic Games</title>
+  <meta name="description" content="Top scores in the Mystic Games arcade. Play free, log in to rank.">
+  <meta name="theme-color" content="#eaf5ff">
+  <meta property="og:title" content="Leaderboard · Mystic Games">
+  <meta property="og:description" content="The Sui meme arcade, hosted by Lofi the Yeti.">
+  <meta property="og:url" content="https://mysticgames.tech/leaderboard/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Apply saved theme and language before paint to avoid a flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="leaderboard">
+  <script src="/js/layout.js"></script>
+
+  <main id="top">
+    <section class="section" id="ranking">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="rank.eyebrow">Leaderboard</p>
+          <h1 class="page-title" data-i18n="rank.title">Top yetis</h1>
+          <p class="section-lead" data-i18n="rank.lead">Every game is free to play, no account needed. Log in only when you want your score on the board.</p>
+        </div>
+      </div>
+      <div class="rank-wrap">
+      <div class="board">
+        <div class="board-bar">
+          <span class="board-game"><img src="/assets/lofi/head.webp" alt="" width="200" height="200">SUI Surfers</span>
+          <div class="tabs" role="tablist" aria-label="Period">
+            <button type="button" role="tab" data-period="day" aria-selected="false" data-i18n="rank.day">Today</button>
+            <button type="button" role="tab" data-period="week" aria-selected="true" data-i18n="rank.week">This week</button>
+            <button type="button" role="tab" data-period="all" aria-selected="false" data-i18n="rank.all">All time</button>
+          </div>
+        </div>
+        <ol class="board-list" id="rank-list" aria-live="polite"></ol>
+        <div class="board-foot">
+          <p id="rank-me" data-i18n="rank.guest">You are playing as a guest. Scores stay on this device.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="rank-login" data-auth-open data-i18n="rank.join">Log in to rank</button>
+        </div>
+      </div>
+      <aside class="rank-how">
+        <img src="/assets/lofi/agent.webp" alt="" width="900" height="900" loading="lazy">
+        <h3 data-i18n="rank.howTitle">How to get on the board</h3>
+        <ol>
+          <li><b>1</b><span data-i18n="rank.how1">Play any game for free. No account, no wallet.</span></li>
+          <li><b>2</b><span data-i18n="rank.how2">Log in with Google or an email link when you want to keep a score.</span></li>
+          <li><b>3</b><span data-i18n="rank.how3">Pick a name and climb the daily, weekly and all-time boards.</span></li>
+        </ol>
+      </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

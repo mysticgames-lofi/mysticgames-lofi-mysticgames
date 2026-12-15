@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lofi Originals · Mystic Games</title>
+  <meta name="description" content="House games starring Lofi the Yeti. Free to play in your browser.">
+  <meta name="theme-color" content="#eaf5ff">
+  <meta property="og:title" content="Lofi Originals · Mystic Games">
+  <meta property="og:description" content="The Sui meme arcade, hosted by Lofi the Yeti.">
+  <meta property="og:url" content="https://mysticgames.tech/games/">
+  <meta property="og:image" content="https://mysticgames.tech/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gluten:wght@600;700;800;900&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Apply saved theme and language before paint to avoid a flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('mg-theme');
+        if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('mg-lang');
+        if (l) document.documentElement.lang = l;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="games">
+  <script src="/js/layout.js"></script>
+
+  <main id="top">
+    <section class="section" id="games">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow with-yeti"><img class="mini-yeti" src="/assets/lofi/head.webp" alt="" width="200" height="200"><span data-i18n="games.eyebrow">House games</span></p>
+          <h1 class="page-title" data-i18n="games.title">Lofi Originals</h1>
+          <p class="section-lead" data-i18n="games.lead">House games starring Lofi the Yeti. Free to play in your browser, no account needed.</p>
+        </div>
+      </div>
+      <div class="grid" id="game-grid"></div>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/games.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/vendor/supabase.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

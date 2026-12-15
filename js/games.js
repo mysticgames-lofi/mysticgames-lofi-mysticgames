@@ -3,7 +3,7 @@
    set `url` to "games/<id>/" and `status` to "live". Text lives in i18n.js. */
 
 (function () {
-  var Y = '<image href="assets/lofi/head.webp"';
+  var Y = '<image href="/assets/lofi/head.webp"';
   var INK = '#1b2140';
 
   // Small SVG thumbnails, 320x200, drawn in code so the repo has no image licences to worry about.
