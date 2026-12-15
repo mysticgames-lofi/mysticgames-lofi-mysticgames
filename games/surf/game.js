@@ -473,7 +473,7 @@ function addPower(kind, lane, z) {
 const SPR_H = 2.5;                             // world height of the picture
 const PX = SPR_H / 700;                        // world units per picture pixel (473 x 700)
 const SPR_W = 473 * PX;
-const ROOT = [236, 682];                       // under the board: he rocks on this point
+const ROOT = [245, 645];                       // between his feet: he rocks on this point
 const toW = (px, py) => [(px - ROOT[0]) * PX, (ROOT[1] - py) * PX];
 const lofiGeo = new THREE.PlaneGeometry(SPR_W, SPR_H);
 const lofiMats = [];
@@ -503,7 +503,26 @@ const head = part('assets/surf-head.webp', [215, 178], .01);
 const armL = part('assets/surf-arm-l.webp', [150, 205], .02);
 const armR = part('assets/surf-arm-r.webp', [315, 200], .02);
 rig.add(body, head, armL, armR);
-rig.position.y = .02;
+rig.position.y = .14;
+
+// The board points straight ahead so he glides forward, not sideways.
+const boardTop = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#2f86ee'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#7fcfff'; g.fillRect(0, h * .28, w, h * .1); g.fillRect(0, h * .62, w, h * .1);
+  g.fillStyle = '#ffffff'; g.fillRect(0, h * .47, w, h * .06);
+  g.strokeStyle = '#123a7a'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 3, 0, 7); g.stroke();
+});
+const board = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 1, 40),
+  [
+    new THREE.MeshStandardMaterial({ color: 0xe9f6ff, roughness: .4 }),
+    new THREE.MeshStandardMaterial({ map: boardTop, roughness: .35, metalness: .05 }),
+    new THREE.MeshStandardMaterial({ color: 0x1d5fd6, roughness: .4 })
+  ]
+);
+board.scale.set(.55, .07, 1.4);
+board.position.set(0, .1, -.55);
+tilt.add(board);
 
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.6), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
 shadow.rotation.x = -Math.PI / 2;
@@ -992,7 +1011,7 @@ function frame(now) {
   const ducking = st.duck > 0;
   const air = st.y > .05;
   const bob = air ? 0 : Math.sin(t * 3.4) * .025;
-  rig.position.y = .02 + bob;
+  rig.position.y = .14 + bob;
   const crouch = ducking ? .62 : (air ? .97 : 1 + Math.sin(t * 3.4) * .01);
   rig.scale.y = lerp(rig.scale.y, crouch, Math.min(1, dt * 16));
   rig.scale.x = lerp(rig.scale.x, ducking ? 1.08 : 1, Math.min(1, dt * 16));
@@ -1000,7 +1019,8 @@ function frame(now) {
   tilt.rotation.x = lerp(tilt.rotation.x, air ? -.18 + st.vy * -.015 : 0, Math.min(1, dt * 8));
   if (st.flip > 0) { st.flip = Math.max(0, st.flip - dt * 2.2); tilt.rotation.y = (1 - st.flip) * Math.PI * 2; } else tilt.rotation.y = 0;
   // Gentle glide: a small side-to-side rock and drift, never more than a few degrees
-  rig.rotation.z = air ? 0 : Math.sin(t * 1.7) * .045;
+  rig.rotation.z = air ? 0 : Math.sin(t * 1.7) * .04;
+  board.rotation.z = rig.rotation.z * .5;
   rig.position.x = air ? 0 : Math.sin(t * 1.7 - .6) * .07;
   // Body breathes, head nods, arms keep balance; up in the air, down when ducking
   body.scale.y = 1 + Math.sin(t * 3.4 + .4) * .012;
