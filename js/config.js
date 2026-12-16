@@ -6,5 +6,5 @@ window.MG_CONFIG = {
   supabaseUrl: 'https://eotgoqykmrnevffrzmaa.supabase.co',
   supabaseKey: 'sb_publishable_uDmmuMjliS13Uw5fjlJWmQ_OP22SaR0',
   // Turn on once the Google provider is set up in Supabase -> Authentication -> Sign In / Providers.
-  google: false
+  google: true
 };
