@@ -61,6 +61,7 @@
       <ul class="socials">
         <li><a href="https://x.com/lofitheyeti" target="_blank" rel="noopener" aria-label="Lofi the Yeti on X"><svg><use href="#i-x"/></svg><span>@lofitheyeti</span></a></li>
         <li><a href="https://x.com/starsdefi" target="_blank" rel="noopener" aria-label="Builder on X"><svg><use href="#i-x"/></svg><span>@starsdefi</span></a></li>
+        <li><a href="https://x.com/notcoinOrg" target="_blank" rel="noopener" aria-label="Builder second account on X"><svg><use href="#i-x"/></svg><span>@notcoinOrg</span></a></li>
         <li><span class="soon-link" title="Coming soon"><svg><use href="#i-tg"/></svg><span>Telegram</span><small data-i18n="common.soon">Soon</small></span></li>
         <li><a href="https://github.com/mysticgames-lofi/mysticgames-lofi-mysticgames" target="_blank" rel="noopener" aria-label="Source code on GitHub"><svg><use href="#i-gh"/></svg><span>GitHub</span></a></li>
       </ul>
