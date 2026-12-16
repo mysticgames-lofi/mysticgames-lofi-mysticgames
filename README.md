@@ -15,6 +15,23 @@ The Sui meme arcade, hosted by **Lofi the Yeti**. Built for **CLAY Hackathon III
 - 100B MC Explorer badge NFT on Sui testnet for players who find the easter egg in Road to 100B
 - Snowfall, because yetis
 
+## Built entirely on a phone
+
+Mystic Games — the site, the three games, the leaderboard, and the Sui badge
+contract — was built entirely on a phone. My laptop broke, and I could have
+stopped there. Instead I kept building, one screen at a time, because I
+refused to give up on this. Nothing is impossible if you keep going.
+
+No build step: plain HTML, CSS, and JavaScript served as a static site, with
+Supabase for login and scores.
+
+## Roadmap
+
+- More Lofi Originals and the first community cabinets in the Meme Arcade
+- If Lofi backs the project: move the 100B MC Explorer badge to Sui mainnet,
+  harden the leaderboard against score manipulation, and grow Mystic Games
+  into the home arcade for Sui meme communities
+
 ## Sui smart contract (testnet)
 
 Road to 100B, our main game, hides a **100B MC** flag on the moon. Players who find it can claim the
